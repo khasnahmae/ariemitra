@@ -30,14 +30,12 @@ class GaleriController extends Controller
         ]);
 
         if ($request->hasFile('file_gambar')) {
-            // Jika menggunakan CloudinaryLaravel Package
             if (class_exists('CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary')) {
                 $uploadedFileUrl = Cloudinary::upload($request->file('file_gambar')->getRealPath(), [
                     'folder' => 'galeri'
                 ])->getSecurePath();
                 $validated['file_gambar'] = $uploadedFileUrl;
             } else {
-                // Fallback storage disk 'public'
                 $validated['file_gambar'] = $request->file('file_gambar')->store('galeri', 'public');
             }
         }
