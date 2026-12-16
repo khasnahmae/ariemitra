@@ -10,44 +10,82 @@ use Illuminate\Support\Facades\DB;
 
 class LaporanController extends Controller
 {
-    public function index(Request $request)
+    private function getFilteredReportData(Request $request): array
     {
         $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
         $endDate = $request->input('end_date', Carbon::now()->endOfMonth()->format('Y-m-d'));
+        $status = $request->input('status');
 
-        $query = Booking::whereBetween('tanggal_keberangkatan', [$startDate, $endDate]);
+        // Query utama berdasarkan periode keberangkatan
+        $query = Booking::with('proposal')
+            ->whereDate('tanggal_keberangkatan', '>=', $startDate)
+            ->whereDate('tanggal_keberangkatan', '<=', $endDate);
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        if (!empty($status)) {
+            $query->where('status', $status);
         }
 
-        $bookings = $query->latest()->get();
+        // Ambil data booking sesuai filter aktif
+        $bookings = (clone $query)
+            ->orderBy('tanggal_keberangkatan', 'asc')
+            ->get();
 
-        // 1. Kinerja Keuangan (KPI Eksekutif)
-        $totalOmset = $bookings->whereIn('status', ['booked', 'lunas'])->sum('biaya_sewa');
-        $totalMasuk = $bookings->whereIn('status', ['booked', 'lunas'])->sum(function ($b) {
-            return $b->dp_1 + $b->dp_2;
+        // 1. Kinerja Keuangan (KPI Eksekutif) sesuai periode & filter
+        $validBookings = $bookings->whereIn('status', ['booked', 'lunas']);
+
+        // Pendapatan Masuk (Real) = uang DP 1 + DP 2 yang sudah masuk
+        $totalOmset = $validBookings->sum(function ($b) {
+            return (float) $b->dp_1 + (float)$b->dp_2;
         });
-        $totalPiutang = $bookings->whereIn('status', ['booked', 'lunas'])->sum('sisa_pembayaran');
 
+        // Total Nilai Kontrak / Sewa Bruto
+        $totalNilaiSewa = $validBookings->sum('biaya_sewa');
+
+        // Total Laba Bersih = margin_per_pax x jumlah_peserta
+        $totalLabaBersih = $validBookings->sum(function ($b) {
+            if ($b->proposal) {
+                return (float) $b->proposal->margin_per_pax * (int)$b->proposal->jumlah_peserta;
+            }
+            return 0;
+        });
+
+        // Piutang (Sisa Tagihan Belum Lunas)
+        $totalPiutang = $validBookings->sum('sisa_pembayaran');
+
+        // 2. Volume & Status Pemesanan (sesuai periode & filter)
         $totalTransaksi = $bookings->count();
         $totalLunas = $bookings->where('status', 'lunas')->count();
         $totalBooked = $bookings->where('status', 'booked')->count();
-        $totalBatal = $bookings->where('status', 'cancelled')->count();
+        $totalBatal = $bookings->whereIn('status', ['cancelled', 'rejected'])->count();
+        $totalPending = $bookings->where('status', 'pending')->count();
+        $totalPendVer = $bookings->where('status', 'pending_verification')->count();
 
         $rasioPelunasan = $totalTransaksi > 0 ? round(($totalLunas / $totalTransaksi) * 100, 1) : 0;
 
-        // 2. Data Grafik Bulanan
-        $grafikOmset = Booking::whereIn('status', ['booked', 'lunas'])
-            ->whereYear('tanggal_keberangkatan', date('Y'))
-            ->selectRaw('MONTH(tanggal_keberangkatan) as bulan, SUM(biaya_sewa) as total')
-            ->groupBy('bulan')
-            ->pluck('total', 'bulan')
+        // 3. Data Grafik Tren Pendapatan Bulanan (mengikuti periode & filter aktif)
+        $grafikRaw = (clone $query)
+            ->whereIn('status', ['booked', 'lunas'])
+            ->selectRaw("DATE_FORMAT(tanggal_keberangkatan, '%Y-%m') as ym, SUM(dp_1 + dp_2) as total")
+            ->groupBy('ym')
+            ->orderBy('ym', 'asc')
+            ->pluck('total', 'ym')
             ->toArray();
 
-        // 3. FITUR BARU: Top Performing Tour Packages (Paket Terlaris & Omset Tertinggi)
-        $topPackages = Booking::whereIn('status', ['booked', 'lunas'])
-            ->whereBetween('tanggal_keberangkatan', [$startDate, $endDate])
+        $grafikLabels = [];
+        $grafikValues = [];
+        $cursor = Carbon::parse($startDate)->startOfMonth();
+        $endMonth = Carbon::parse($endDate)->startOfMonth();
+
+        while ($cursor->lte($endMonth)) {
+            $ymKey = $cursor->format('Y-m');
+            $grafikLabels[] = $cursor->isoFormat('MMM YYYY');
+            $grafikValues[] = (float) ($grafikRaw[$ymKey] ?? 0);
+            $cursor->addMonth();
+        }
+
+        // 4. Top 5 Performing Tour Packages (mengikuti periode & filter aktif)
+        $topPackages = (clone $query)
+            ->whereIn('status', ['booked', 'lunas'])
             ->select(
                 'tujuan_wisata',
                 DB::raw('COUNT(*) as total_pemesanan'),
@@ -59,20 +97,37 @@ class LaporanController extends Controller
             ->take(5)
             ->get();
 
-        return view('owner.laporan.index', compact(
+        return compact(
             'bookings',
             'startDate',
             'endDate',
+            'status',
             'totalOmset',
-            'totalMasuk',
+            'totalNilaiSewa',
+            'totalLabaBersih',
             'totalPiutang',
             'totalTransaksi',
             'totalLunas',
             'totalBooked',
             'totalBatal',
+            'totalPending',
+            'totalPendVer',
             'rasioPelunasan',
-            'grafikOmset',
+            'grafikLabels',
+            'grafikValues',
             'topPackages'
-        ));
+        );
+    }
+
+    public function index(Request $request)
+    {
+        $data = $this->getFilteredReportData($request);
+        return view('owner.laporan.index', $data);
+    }
+
+    public function cetak(Request $request)
+    {
+        $data = $this->getFilteredReportData($request);
+        return view('owner.laporan.cetak', $data);
     }
 }

@@ -19,18 +19,37 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 class ProposalController extends Controller
 {
-    /**
-     * Helper Function: Pembulatan Ke Atas Kelipatan 5.000
-     */
     private function roundUpTo5000($number)
     {
         if ($number <= 0) return 0;
         return ceil($number / 5000) * 5000;
     }
 
+    private function normalizeDurasi(string $isMenginap, int $jumlahHari, int $jumlahMalam): array
+    {
+        if ($isMenginap === 'tidak') {
+            return [
+                'jumlah_hari'  => 1,
+                'jumlah_malam' => 0,
+            ];
+        }
+
+        return [
+            'jumlah_hari'  => max($jumlahHari, 1),
+            'jumlah_malam' => max($jumlahMalam, 1),
+        ];
+    }
+
     public function index(Request $request)
     {
-        $query = Proposal::with(['user', 'PaketWisata']);
+        $query = Proposal::with([
+            'user',
+            'PaketWisata',
+            'proposalArmada.armada',
+            'proposalTol.ruteTol',
+            'proposalDestinasi.destinasi',
+            'proposalBiayaKomponen',
+        ]);
 
         if ($request->filled('search')) {
             $query->where('nama_sub_paket', 'like', "%{$request->search}%");
@@ -40,7 +59,7 @@ class ProposalController extends Controller
             $query->where('status', $request->status);
         }
 
-        $proposalList = $query->latest()->paginate(10);
+        $proposalList = $query->latest()->get();
 
         return view('admin.proposal.index', compact('proposalList'));
     }
@@ -64,10 +83,10 @@ class ProposalController extends Controller
 
     public function create()
     {
-        $paketList = PaketWisata::orderBy('nomor_paket')->get();
+        $paketList     = PaketWisata::orderBy('nomor_paket')->get();
         $destinasiList = Destinasi::orderBy('nama_destinasi')->get();
         $ruteTolList   = RuteTol::orderBy('nama_rute')->get();
-        $armadaList    = Armada::orderBy('jenis_armada')->get();
+        $armadaList    = Armada::orderBy('jenis_armada')->orderBy('nama_po')->get();
 
         return view('admin.proposal.create', compact('paketList', 'destinasiList', 'ruteTolList', 'armadaList'));
     }
@@ -77,6 +96,7 @@ class ProposalController extends Controller
         $validated = $request->validate([
             'paket_wisata_id'     => 'required|exists:paket_wisata,id',
             'is_menginap'         => 'required|in:ya,tidak',
+            'waktu_berangkat'     => 'required|in:pagi,malam',
             'jumlah_hari'         => 'required|integer|min:1',
             'jumlah_malam'        => 'required|integer|min:0',
             'jumlah_peserta'      => 'required|integer|min:1',
@@ -87,7 +107,6 @@ class ProposalController extends Controller
             'rute_tol_ids'        => 'nullable|array',
             'rute_tol_ids.*'      => 'exists:rute_tol,id',
 
-            // Fixed Standard Costs
             'biaya_sewa_tambahan' => 'nullable|numeric|min:0',
             'biaya_bbm'           => 'nullable|numeric|min:0',
             'biaya_penginapan'    => 'nullable|numeric|min:0',
@@ -95,22 +114,36 @@ class ProposalController extends Controller
             'biaya_tour_leader'   => 'nullable|numeric|min:0',
             'biaya_parkir'        => 'nullable|numeric|min:0',
 
-            // Variable Standard Costs
             'harga_snack'         => 'nullable|numeric|min:0',
             'jumlah_snack'        => 'nullable|integer|min:0',
             'harga_makan'         => 'nullable|numeric|min:0',
             'jumlah_makan'        => 'nullable|integer|min:0',
             'biaya_asuransi'      => 'nullable|numeric|min:0',
 
-            // Custom Dynamic Costs
-            'komponen_fixed'          => 'nullable|array',
-            'komponen_fixed.*.nama'   => 'required|string',
+            'komponen_fixed'           => 'nullable|array',
+            'komponen_fixed.*.nama'    => 'required|string',
             'komponen_fixed.*.nominal' => 'required|numeric|min:0',
-            'komponen_var'            => 'nullable|array',
-            'komponen_var.*.nama'     => 'required|string',
+            'komponen_var'             => 'nullable|array',
+            'komponen_var.*.nama'      => 'required|string',
             'komponen_var.*.nominal'   => 'required|numeric|min:0',
-            'margin_per_pax'          => 'required|numeric|min:0',
+            'margin_per_pax'           => 'required|numeric|min:0',
+
+            'rundown'                  => 'nullable|array',
+            'rundown.*.jam'            => 'required_with:rundown.*.kegiatan|nullable|string|max:100',
+            'rundown.*.kegiatan'       => 'required_with:rundown.*.jam|nullable|string',
         ]);
+
+        if ($validated['is_menginap'] === 'ya' && (int) $validated['jumlah_malam'] < 1) {
+            return back()->withInput()->with('error', 'Untuk opsi menginap, jumlah malam minimal 1 malam.');
+        }
+
+        $durasi = $this->normalizeDurasi(
+            $validated['is_menginap'],
+            (int) $validated['jumlah_hari'],
+            (int) $validated['jumlah_malam']
+        );
+        $validated['jumlah_hari']  = $durasi['jumlah_hari'];
+        $validated['jumlah_malam'] = $durasi['jumlah_malam'];
 
         $armada = Armada::findOrFail($validated['armada_id']);
         $totalKapasitas = $armada->kapasitas * $validated['jumlah_unit_armada'];
@@ -120,21 +153,22 @@ class ProposalController extends Controller
 
         DB::beginTransaction();
         try {
-            $peserta = $validated['jumlah_peserta'];
+            $peserta         = (int) $validated['jumlah_peserta'];
+            $jumlahUnit      = (int) $validated['jumlah_unit_armada'];
+            $hargaSewaSatuan = (float) $armada->harga_sewa;
 
-            // 1. Sewa Base Armada
-            $totalArmada = $armada->harga_sewa * $validated['jumlah_unit_armada'];
+            $totalArmada        = $hargaSewaSatuan * $jumlahUnit;
+            $sewaTambahanArmada = ($validated['is_menginap'] === 'ya')
+                ? (float) ($validated['biaya_sewa_tambahan'] ?? 0)
+                : 0;
 
-            // 2. Tol Total
             $totalTol = 0;
             if (!empty($validated['rute_tol_ids'])) {
                 $totalTol = RuteTol::whereIn('id', $validated['rute_tol_ids'])->sum('tarif_total');
             }
 
-            // 3. Standar Biaya Fixed
-            $sewaTambahanArmada = ($validated['is_menginap'] === 'ya') ? ($validated['biaya_sewa_tambahan'] ?? 0) : 0;
-            $biayaBbm           = ($armada->is_include_solar === 'tidak') ? ($validated['biaya_bbm'] ?? 0) : 0;
-            $biayaPenginapan    = ($validated['is_menginap'] === 'ya') ? ($validated['biaya_penginapan'] ?? 0) : 0;
+            $biayaBbm        = ($armada->is_include_solar === 'tidak') ? ($validated['biaya_bbm'] ?? 0) : 0;
+            $biayaPenginapan = ($validated['is_menginap'] === 'ya') ? ($validated['biaya_penginapan'] ?? 0) : 0;
 
             $stdFixedLainnya = $sewaTambahanArmada + $biayaBbm + $biayaPenginapan +
                 ($validated['biaya_tip_driver'] ?? 0) +
@@ -151,7 +185,6 @@ class ProposalController extends Controller
             $totalBiayaFixed  = $totalArmada + $totalTol + $stdFixedLainnya + $customFixed;
             $biayaFixedPerPax = $totalBiayaFixed / $peserta;
 
-            // 4. Variable Costs
             $htmPerPax = Destinasi::whereIn('id', $validated['destinasi_ids'])->sum('htm_per_orang');
 
             $totalSnackPerPax = ($validated['harga_snack'] ?? 0) * ($validated['jumlah_snack'] ?? 0);
@@ -165,15 +198,11 @@ class ProposalController extends Controller
                 }
             }
 
-            $biayaVarPerPax = $htmPerPax + $stdVar + $customVar;
-
-            // Modal & Margin
+            $biayaVarPerPax   = $htmPerPax + $stdVar + $customVar;
             $modalPerPax      = $biayaFixedPerPax + $biayaVarPerPax;
             $marginPerPax     = $validated['margin_per_pax'];
-            $rawHargaPerPax   = $modalPerPax + $marginPerPax;
-            $hargaAkhirPerPax = $this->roundUpTo5000($rawHargaPerPax);
+            $hargaAkhirPerPax = $this->roundUpTo5000($modalPerPax + $marginPerPax);
 
-            // Fasilitas String
             $fasilitasArr = ['Dokumentasi', 'P3K'];
             if ($armada) array_unshift($fasilitasArr, 'Bus Pariwisata');
             if (!empty($validated['destinasi_ids'])) $fasilitasArr[] = 'Tiket Masuk';
@@ -182,6 +211,18 @@ class ProposalController extends Controller
             if (!empty($validated['jumlah_snack']) && $validated['jumlah_snack'] > 0 && ($validated['harga_snack'] ?? 0) > 0) $fasilitasArr[] = 'Snack ' . $validated['jumlah_snack'] . 'x';
             if (!empty($validated['biaya_asuransi']) && $validated['biaya_asuransi'] > 0) $fasilitasArr[] = 'Asuransi Perjalanan';
             $fasilitasStr = implode("\n", array_unique($fasilitasArr));
+
+            $rundownData = [];
+            if (!empty($validated['rundown'])) {
+                foreach ($validated['rundown'] as $row) {
+                    if (!empty($row['jam']) || !empty($row['kegiatan'])) {
+                        $rundownData[] = [
+                            'jam'      => $row['jam'] ?? '',
+                            'kegiatan' => $row['kegiatan'] ?? '',
+                        ];
+                    }
+                }
+            }
 
             $namaSubPaket = $this->generateSubPaketCode($validated['paket_wisata_id']);
 
@@ -192,8 +233,10 @@ class ProposalController extends Controller
                 'jumlah_hari'         => $validated['jumlah_hari'],
                 'jumlah_malam'        => $validated['jumlah_malam'],
                 'is_menginap'         => $validated['is_menginap'],
+                'waktu_berangkat'     => $validated['waktu_berangkat'],
                 'jumlah_peserta'      => $peserta,
                 'fasilitas'           => $fasilitasStr,
+                'rundown'             => $rundownData,
                 'total_biaya_fixed'   => $totalBiayaFixed,
                 'biaya_fixed_per_pax' => $biayaFixedPerPax,
                 'biaya_var_per_pax'   => $biayaVarPerPax,
@@ -202,21 +245,21 @@ class ProposalController extends Controller
                 'status'              => 'publish',
             ]);
 
-            // Save Relasi Destinasi & Tol & Armada
-            foreach (Destinasi::whereIn('id', $validated['destinasi_ids'])->get() as $dest) {
+            // Simpan relasi master tanpa snapshot harga (selalu ambil harga terbaru dari tabel master)
+            foreach ($validated['destinasi_ids'] as $destId) {
                 ProposalDestinasi::create([
                     'proposal_id'  => $proposal->id,
-                    'destinasi_id' => $dest->id,
-                    'htm_snapshot' => $dest->htm_per_orang,
+                    'destinasi_id' => $destId,
+                    'htm_snapshot' => 0,
                 ]);
             }
 
             if (!empty($validated['rute_tol_ids'])) {
-                foreach (RuteTol::whereIn('id', $validated['rute_tol_ids'])->get() as $tol) {
+                foreach ($validated['rute_tol_ids'] as $tolId) {
                     ProposalTol::create([
                         'proposal_id'    => $proposal->id,
-                        'rute_tol_id'    => $tol->id,
-                        'tarif_snapshot' => $tol->tarif_total,
+                        'rute_tol_id'    => $tolId,
+                        'tarif_snapshot' => 0,
                     ]);
                 }
             }
@@ -224,13 +267,20 @@ class ProposalController extends Controller
             ProposalArmada::create([
                 'proposal_id'   => $proposal->id,
                 'armada_id'     => $armada->id,
-                'jumlah_unit'   => $validated['jumlah_unit_armada'],
-                'sewa_snapshot' => $armada->harga_sewa,
+                'jumlah_unit'   => $jumlahUnit,
+                'sewa_snapshot' => 0,
             ]);
 
-            // Save Component Breakdown dengan NAMA LENGKAP & KONSISTEN
+            if ($validated['is_menginap'] === 'ya') {
+                ProposalBiayaKomponen::create([
+                    'proposal_id'    => $proposal->id,
+                    'nama_komponen'  => 'Tambahan Sewa Armada',
+                    'kategori'       => 'fixed',
+                    'nominal_satuan' => $sewaTambahanArmada,
+                ]);
+            }
+
             $stdFixedList = [
-                'Tambahan Sewa Armada'     => $sewaTambahanArmada,
                 'BBM / Solar'              => $biayaBbm,
                 'Biaya Penginapan / Hotel' => $biayaPenginapan,
                 'Tip Supir & Co-Driver'    => $validated['biaya_tip_driver'] ?? 0,
@@ -311,7 +361,7 @@ class ProposalController extends Controller
         $paketList     = PaketWisata::orderBy('nomor_paket')->get();
         $destinasiList = Destinasi::orderBy('nama_destinasi')->get();
         $ruteTolList   = RuteTol::orderBy('nama_rute')->get();
-        $armadaList    = Armada::orderBy('jenis_armada')->get();
+        $armadaList    = Armada::orderBy('jenis_armada')->orderBy('nama_po')->get();
 
         $selectedDestinasi = $proposal->proposalDestinasi->pluck('destinasi_id')->toArray();
         $selectedTol       = $proposal->proposalTol->pluck('rute_tol_id')->toArray();
@@ -334,6 +384,7 @@ class ProposalController extends Controller
         $validated = $request->validate([
             'paket_wisata_id'     => 'required|exists:paket_wisata,id',
             'is_menginap'         => 'required|in:ya,tidak',
+            'waktu_berangkat'     => 'required|in:pagi,malam',
             'jumlah_hari'         => 'required|integer|min:1',
             'jumlah_malam'        => 'required|integer|min:0',
             'jumlah_peserta'      => 'required|integer|min:1',
@@ -357,15 +408,31 @@ class ProposalController extends Controller
             'jumlah_makan'        => 'nullable|integer|min:0',
             'biaya_asuransi'      => 'nullable|numeric|min:0',
 
-            'komponen_fixed'          => 'nullable|array',
-            'komponen_fixed.*.nama'   => 'required|string',
+            'komponen_fixed'           => 'nullable|array',
+            'komponen_fixed.*.nama'    => 'required|string',
             'komponen_fixed.*.nominal' => 'required|numeric|min:0',
-            'komponen_var'            => 'nullable|array',
-            'komponen_var.*.nama'     => 'required|string',
+            'komponen_var'             => 'nullable|array',
+            'komponen_var.*.nama'      => 'required|string',
             'komponen_var.*.nominal'   => 'required|numeric|min:0',
-            'margin_per_pax'          => 'required|numeric|min:0',
-            'status'                  => 'required|in:draft,publish',
+            'margin_per_pax'           => 'required|numeric|min:0',
+            'status'                   => 'required|in:draft,publish',
+
+            'rundown'                  => 'nullable|array',
+            'rundown.*.jam'            => 'required_with:rundown.*.kegiatan|nullable|string|max:100',
+            'rundown.*.kegiatan'       => 'required_with:rundown.*.jam|nullable|string',
         ]);
+
+        if ($validated['is_menginap'] === 'ya' && (int) $validated['jumlah_malam'] < 1) {
+            return back()->withInput()->with('error', 'Untuk opsi menginap, jumlah malam minimal 1 malam.');
+        }
+
+        $durasi = $this->normalizeDurasi(
+            $validated['is_menginap'],
+            (int) $validated['jumlah_hari'],
+            (int) $validated['jumlah_malam']
+        );
+        $validated['jumlah_hari']  = $durasi['jumlah_hari'];
+        $validated['jumlah_malam'] = $durasi['jumlah_malam'];
 
         $armada = Armada::findOrFail($validated['armada_id']);
         $totalKapasitas = $armada->kapasitas * $validated['jumlah_unit_armada'];
@@ -375,18 +442,22 @@ class ProposalController extends Controller
 
         DB::beginTransaction();
         try {
-            $peserta = $validated['jumlah_peserta'];
+            $peserta         = (int) $validated['jumlah_peserta'];
+            $jumlahUnit      = (int) $validated['jumlah_unit_armada'];
+            $hargaSewaSatuan = (float) $armada->harga_sewa;
 
-            $totalArmada = $armada->harga_sewa * $validated['jumlah_unit_armada'];
+            $totalArmada        = $hargaSewaSatuan * $jumlahUnit;
+            $sewaTambahanArmada = ($validated['is_menginap'] === 'ya')
+                ? (float) ($validated['biaya_sewa_tambahan'] ?? 0)
+                : 0;
 
             $totalTol = 0;
             if (!empty($validated['rute_tol_ids'])) {
                 $totalTol = RuteTol::whereIn('id', $validated['rute_tol_ids'])->sum('tarif_total');
             }
 
-            $sewaTambahanArmada = ($validated['is_menginap'] === 'ya') ? ($validated['biaya_sewa_tambahan'] ?? 0) : 0;
-            $biayaBbm           = ($armada->is_include_solar === 'tidak') ? ($validated['biaya_bbm'] ?? 0) : 0;
-            $biayaPenginapan    = ($validated['is_menginap'] === 'ya') ? ($validated['biaya_penginapan'] ?? 0) : 0;
+            $biayaBbm        = ($armada->is_include_solar === 'tidak') ? ($validated['biaya_bbm'] ?? 0) : 0;
+            $biayaPenginapan = ($validated['is_menginap'] === 'ya') ? ($validated['biaya_penginapan'] ?? 0) : 0;
 
             $stdFixedLainnya = $sewaTambahanArmada + $biayaBbm + $biayaPenginapan +
                 ($validated['biaya_tip_driver'] ?? 0) +
@@ -416,12 +487,10 @@ class ProposalController extends Controller
                 }
             }
 
-            $biayaVarPerPax = $htmPerPax + $stdVar + $customVar;
-
+            $biayaVarPerPax   = $htmPerPax + $stdVar + $customVar;
             $modalPerPax      = $biayaFixedPerPax + $biayaVarPerPax;
             $marginPerPax     = $validated['margin_per_pax'];
-            $rawHargaPerPax   = $modalPerPax + $marginPerPax;
-            $hargaAkhirPerPax = $this->roundUpTo5000($rawHargaPerPax);
+            $hargaAkhirPerPax = $this->roundUpTo5000($modalPerPax + $marginPerPax);
 
             $namaSubPaket = $proposal->nama_sub_paket;
             if ($proposal->paket_wisata_id != $validated['paket_wisata_id']) {
@@ -437,14 +506,28 @@ class ProposalController extends Controller
             if (!empty($validated['biaya_asuransi']) && $validated['biaya_asuransi'] > 0) $fasilitasArr[] = 'Asuransi Perjalanan';
             $fasilitasStr = implode("\n", array_unique($fasilitasArr));
 
+            $rundownData = [];
+            if (!empty($validated['rundown'])) {
+                foreach ($validated['rundown'] as $row) {
+                    if (!empty($row['jam']) || !empty($row['kegiatan'])) {
+                        $rundownData[] = [
+                            'jam'      => $row['jam'] ?? '',
+                            'kegiatan' => $row['kegiatan'] ?? '',
+                        ];
+                    }
+                }
+            }
+
             $proposal->update([
                 'paket_wisata_id'     => $validated['paket_wisata_id'],
                 'nama_sub_paket'      => $namaSubPaket,
                 'jumlah_hari'         => $validated['jumlah_hari'],
                 'jumlah_malam'        => $validated['jumlah_malam'],
                 'is_menginap'         => $validated['is_menginap'],
+                'waktu_berangkat'     => $validated['waktu_berangkat'],
                 'jumlah_peserta'      => $peserta,
                 'fasilitas'           => $fasilitasStr,
+                'rundown'             => $rundownData,
                 'total_biaya_fixed'   => $totalBiayaFixed,
                 'biaya_fixed_per_pax' => $biayaFixedPerPax,
                 'biaya_var_per_pax'   => $biayaVarPerPax,
@@ -458,20 +541,20 @@ class ProposalController extends Controller
             $proposal->proposalArmada()->delete();
             $proposal->proposalBiayaKomponen()->delete();
 
-            foreach (Destinasi::whereIn('id', $validated['destinasi_ids'])->get() as $dest) {
+            foreach ($validated['destinasi_ids'] as $destId) {
                 ProposalDestinasi::create([
                     'proposal_id'  => $proposal->id,
-                    'destinasi_id' => $dest->id,
-                    'htm_snapshot' => $dest->htm_per_orang,
+                    'destinasi_id' => $destId,
+                    'htm_snapshot' => 0,
                 ]);
             }
 
             if (!empty($validated['rute_tol_ids'])) {
-                foreach (RuteTol::whereIn('id', $validated['rute_tol_ids'])->get() as $tol) {
+                foreach ($validated['rute_tol_ids'] as $tolId) {
                     ProposalTol::create([
                         'proposal_id'    => $proposal->id,
-                        'rute_tol_id'    => $tol->id,
-                        'tarif_snapshot' => $tol->tarif_total,
+                        'rute_tol_id'    => $tolId,
+                        'tarif_snapshot' => 0,
                     ]);
                 }
             }
@@ -479,12 +562,20 @@ class ProposalController extends Controller
             ProposalArmada::create([
                 'proposal_id'   => $proposal->id,
                 'armada_id'     => $armada->id,
-                'jumlah_unit'   => $validated['jumlah_unit_armada'],
-                'sewa_snapshot' => $armada->harga_sewa,
+                'jumlah_unit'   => $jumlahUnit,
+                'sewa_snapshot' => 0,
             ]);
 
+            if ($validated['is_menginap'] === 'ya') {
+                ProposalBiayaKomponen::create([
+                    'proposal_id'    => $proposal->id,
+                    'nama_komponen'  => 'Tambahan Sewa Armada',
+                    'kategori'       => 'fixed',
+                    'nominal_satuan' => $sewaTambahanArmada,
+                ]);
+            }
+
             $stdFixedList = [
-                'Tambahan Sewa Armada'     => $sewaTambahanArmada,
                 'BBM / Solar'              => $biayaBbm,
                 'Biaya Penginapan / Hotel' => $biayaPenginapan,
                 'Tip Supir & Co-Driver'    => $validated['biaya_tip_driver'] ?? 0,
@@ -565,21 +656,43 @@ class ProposalController extends Controller
             ->with('success', 'Proposal berhasil dihapus!');
     }
 
-    public function exportPdf(Proposal $proposal)
+    public function exportPdf()
     {
-        $proposal->load([
-            'user',
+        $proposals = Proposal::with([
             'PaketWisata',
             'proposalDestinasi.destinasi',
-            'proposalTol.ruteTol',
             'proposalArmada.armada',
-            'proposalBiayaKomponen'
-        ]);
+        ])
+            ->where('status', 'publish')
+            ->get()
+            ->sortBy([
+                fn($a, $b) => ((int) ($a->PaketWisata->nomor_paket ?? 0)) <=> ((int) ($b->PaketWisata->nomor_paket ?? 0)),
+                fn($a, $b) => strcmp($a->nama_sub_paket, $b->nama_sub_paket),
+            ]);
 
-        $pdf = Pdf::loadView('admin.proposal.pdf_template', compact('proposal'))
+        if ($proposals->isEmpty()) {
+            return redirect()->route('admin.proposal.index')
+                ->with('error', 'Belum ada data proposal berstatus Publish untuk diunduh.');
+        }
+
+        // Susun menjadi array halaman: setiap Kategori Paket dipecah per 2 Sub-Paket (1A & 1B) per halaman
+        $pages = [];
+        $groupedByKategori = $proposals->groupBy('paket_wisata_id');
+
+        foreach ($groupedByKategori as $kategoriItems) {
+            $kategori = $kategoriItems->first()->PaketWisata;
+            foreach ($kategoriItems->chunk(2) as $chunk) {
+                $pages[] = [
+                    'kategori' => $kategori,
+                    'items'    => $chunk,
+                ];
+            }
+        }
+
+        $pdf = Pdf::loadView('admin.proposal.pdf_template', compact('pages'))
             ->setPaper('A4', 'portrait');
 
-        $fileName = 'Proposal_' . $proposal->kode_proposal . '.pdf';
+        $fileName = 'Katalog_Paket_Wisata_Arie_Mitra_' . date('Ymd') . '.pdf';
 
         return $pdf->download($fileName);
     }

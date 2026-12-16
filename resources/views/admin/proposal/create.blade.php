@@ -37,12 +37,18 @@
         .selected-pill-item .btn-close {
             font-size: 0.55rem !important;
         }
+
+        .armada-option-item.active {
+            background-color: #e9ecef !important;
+            color: #000 !important;
+            font-weight: 600;
+        }
     </style>
 
     <div class="page-inner">
         <div class="d-flex align-items-left align-items-md-center flex-column flex-md-row pb-4 gap-4">
             <div>
-                <h4 class="card-title mb-0">Buat Proposal Paket Wisata</h4>
+                <h4 class="card-title mb-0">Buat Katalog Paket Wisata</h4>
             </div>
             <div class="ms-md-auto py-2 py-md-0">
                 <a href="{{ route('admin.proposal.index') }}" class="btn btn-outline-secondary btn-round">
@@ -86,34 +92,47 @@
                             </div>
                         </div>
                     </div>
-                    <!-- BLOCK DURASI & PENGINAPAN -->
+
+                    <!-- BLOCK DURASI & JADWAL BERANGKAT -->
                     <div class="card mb-3 border">
                         <div class="card-body">
-                            <h6 class="fw-bold text-dark mb-3">Durasi Perjalanan</h6>
+                            <h6 class="fw-bold text-dark mb-3">Durasi & Jadwal Keberangkatan</h6>
                             <div class="row g-3">
-                                <div class="col-md-4">
-                                    <label for="is_menginap" class="form-label fw-bold">Opsi Menginap <span
+                                <div class="col-md-3">
+                                    <label for="waktu_berangkat" class="form-label fw-bold">Berangkat<span
                                             class="text-danger">*</span></label>
-                                    <select name="is_menginap" id="is_menginap" class="form-select calc-trigger" required>
-                                        <option value="tidak" {{ old('is_menginap') == 'tidak' ? 'selected' : '' }}>Tidak
-                                            Menginap (1 Hari)</option>
-                                        <option value="ya" {{ old('is_menginap') == 'ya' ? 'selected' : '' }}>Menginap
-                                            (N-Hari N-Malam)</option>
+                                    <select name="waktu_berangkat" id="waktu_berangkat" class="form-select" required>
+                                        <option value="pagi"
+                                            {{ old('waktu_berangkat', 'pagi') == 'pagi' ? 'selected' : '' }}>
+                                            Pagi</option>
+                                        <option value="malam" {{ old('waktu_berangkat') == 'malam' ? 'selected' : '' }}>
+                                            Malam
+                                        </option>
                                     </select>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3">
+                                    <label for="is_menginap" class="form-label fw-bold">Opsi Menginap<span
+                                            class="text-danger">*</span></label>
+                                    <select name="is_menginap" id="is_menginap" class="form-select" required>
+                                        <option value="tidak" {{ old('is_menginap') == 'tidak' ? 'selected' : '' }}>Tidak
+                                            Menginap (1H)</option>
+                                        <option value="ya" {{ old('is_menginap') == 'ya' ? 'selected' : '' }}>Menginap
+                                            (Multi-Hari)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
                                     <label for="jumlah_hari" class="form-label fw-bold">Jumlah Hari <span
                                             class="text-danger">*</span></label>
-                                    <input type="number" name="jumlah_hari" id="jumlah_hari"
-                                        class="form-control calc-trigger" min="1" value="{{ old('jumlah_hari', 1) }}"
-                                        required>
+                                    <input type="number" name="jumlah_hari" id="jumlah_hari" class="form-control"
+                                        min="1" value="{{ old('jumlah_hari', 1) }}" required>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <label for="jumlah_malam" class="form-label fw-bold">Jumlah Malam <span
                                             class="text-danger">*</span></label>
-                                    <input type="number" name="jumlah_malam" id="jumlah_malam"
-                                        class="form-control calc-trigger" min="0"
-                                        value="{{ old('jumlah_malam', 0) }}" required>
+                                    <input type="number" name="jumlah_malam" id="jumlah_malam" class="form-control"
+                                        min="0" value="{{ old('jumlah_malam', 0) }}" required>
+                                    <small class="text-primary fw-semibold" id="durasi-helper-text"
+                                        style="font-size: 11px;"></small>
                                 </div>
                             </div>
                         </div>
@@ -122,38 +141,115 @@
                     <!-- BLOCK PESERTA & ARMADA -->
                     <div class="card mb-3 border">
                         <div class="card-body">
-                            <h6 class="fw-bold text-dark mb-3">Kebutuhan Peserta & Unit Bus</h6>
+                            <h6 class="fw-bold text-dark mb-3">Peserta & Unit Bus</h6>
                             <div class="row g-3">
                                 <div class="col-md-4">
-                                    <label for="jumlah_peserta" class="form-label fw-bold">Jumlah Peserta (Pax) <span
+                                    <label for="jumlah_peserta" class="form-label fw-bold">Jumlah Peserta <span
                                             class="text-danger">*</span></label>
                                     <input type="number" name="jumlah_peserta" id="jumlah_peserta"
                                         class="form-control calc-trigger" min="1"
                                         value="{{ old('jumlah_peserta', 50) }}" required>
                                 </div>
-                                <div class="col-md-5">
-                                    <label for="armada_id" class="form-label fw-bold">Pilih Armada Bus <span
+
+                                <!-- SEARCHABLE DROPDOWN ARMADA -->
+                                <div class="col-md-8">
+                                    <label class="form-label fw-bold">Pilih Jenis Armada & Rute Bus <span
                                             class="text-danger">*</span></label>
-                                    <select name="armada_id" id="armada_id" class="form-select calc-trigger" required>
-                                        <option value="">-- Pilih Unit Armada --</option>
-                                        @foreach ($armadaList as $arm)
-                                            <option value="{{ $arm->id }}" data-sewa="{{ $arm->harga_sewa }}"
-                                                data-seat="{{ $arm->kapasitas }}"
-                                                data-solar="{{ $arm->is_include_solar }}"
-                                                {{ old('armada_id') == $arm->id ? 'selected' : '' }}>
-                                                {{ $arm->jenis_armada }} ({{ $arm->kapasitas }} Seat) — Rp
-                                                {{ number_format($arm->harga_sewa, 0, ',', '.') }}/hari [Solar:
-                                                {{ strtoupper($arm->is_include_solar) }}]
-                                            </option>
-                                        @endforeach
-                                    </select>
+                                    @php
+                                        $oldArmadaId = old('armada_id');
+                                        $initialArmada = $armadaList->firstWhere('id', $oldArmadaId);
+                                    @endphp
+                                    <input type="hidden" name="armada_id" id="armada_id" value="{{ $oldArmadaId }}"
+                                        data-sewa="{{ $initialArmada->harga_sewa ?? 0 }}"
+                                        data-seat="{{ $initialArmada->kapasitas ?? 0 }}"
+                                        data-solar="{{ $initialArmada->is_include_solar ?? 'ya' }}">
+
+                                    <div class="dropdown w-100" id="armadaDropdownWrapper">
+                                        <button type="button"
+                                            class="form-select text-start d-flex align-items-center justify-content-between"
+                                            data-bs-toggle="dropdown" id="armadaDropdownBtn">
+                                            <span id="armadaPlaceholder"
+                                                class="{{ $initialArmada ? 'text-dark fw-semibold' : 'text-muted' }} text-truncate pe-2">
+                                                @if ($initialArmada)
+                                                    {{ $initialArmada->jenis_armada }} - {{ $initialArmada->nama_po }}
+                                                    ({{ $initialArmada->kapasitas }} Seat) •
+                                                    {{ $initialArmada->rute_tujuan }}
+                                                @else
+                                                    -- Pilih Unit Armada & Rute --
+                                                @endif
+                                            </span>
+                                        </button>
+                                        <div class="dropdown-menu w-100 p-2 shadow"
+                                            style="max-height: 360px; overflow-y: auto;">
+                                            <div class="mb-2 position-relative">
+                                                <i
+                                                    class="fa fa-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
+                                                <input type="text" class="form-control ps-5" id="searchArmada"
+                                                    placeholder="Cari jenis bus, PO, seat, atau rute tujuan..."
+                                                    autocomplete="off">
+                                            </div>
+                                            <div id="armadaOptions">
+                                                @foreach ($armadaList as $arm)
+                                                    @php
+                                                        $labelArmada = "{$arm->jenis_armada} - {$arm->nama_po} ({$arm->kapasitas} Seat) • {$arm->rute_tujuan}";
+                                                        $searchKey = strtolower(
+                                                            "{$arm->jenis_armada} {$arm->nama_po} {$arm->kapasitas} {$arm->rute_tujuan}",
+                                                        );
+                                                    @endphp
+                                                    <div class="dropdown-item rounded py-2 px-2 cursor-pointer armada-option-item {{ $oldArmadaId == $arm->id ? 'active' : '' }}"
+                                                        data-id="{{ $arm->id }}" data-name="{{ $searchKey }}"
+                                                        data-label="{{ $labelArmada }}"
+                                                        data-sewa="{{ $arm->harga_sewa }}"
+                                                        data-seat="{{ $arm->kapasitas }}"
+                                                        data-solar="{{ $arm->is_include_solar }}">
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <span class="fw-bold text-dark">
+                                                                {{ $arm->jenis_armada }} - {{ $arm->nama_po }}
+                                                                ({{ $arm->kapasitas }} Seat)
+                                                            </span>
+                                                            <span
+                                                                class="badge {{ $arm->is_include_solar === 'ya' ? 'bg-success' : 'bg-warning text-dark' }}"
+                                                                style="font-size: 10px;">
+                                                                {{ $arm->is_include_solar === 'ya' ? 'Inc. Solar' : 'Non-Solar' }}
+                                                            </span>
+                                                        </div>
+                                                        <div class="small text-muted mt-1">
+                                                            Rute: <strong
+                                                                class="text-primary">{{ $arm->rute_tujuan }}</strong>
+                                                            {{-- &bull; Tarif 1 Hari: <strong class="text-dark">Rp
+                                                                {{ number_format($arm->harga_sewa, 0, ',', '.') }}</strong> --}}
+                                                        </div>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                            <div id="emptyArmada" class="text-center text-muted py-3 d-none">
+                                                <small>Armada tidak ditemukan.</small>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="col-md-3">
+
+                                <div class="col-md-4">
                                     <label for="jumlah_unit_armada" class="form-label fw-bold">Jumlah Unit <span
                                             class="text-danger">*</span></label>
                                     <input type="number" name="jumlah_unit_armada" id="jumlah_unit_armada"
                                         class="form-control calc-trigger" min="1"
                                         value="{{ old('jumlah_unit_armada', 1) }}" required>
+                                </div>
+
+                                <div class="col-md-8">
+                                    <label for="harga_sewa_armada" class="form-label fw-bold">
+                                        Tarif Sewa Dasar / Unit (1 Hari)
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">Rp</span>
+                                        <input type="number" id="harga_sewa_armada"
+                                            class="form-control bg-light fw-bold"
+                                            value="{{ $initialArmada->harga_sewa ?? 0 }}" disabled>
+                                    </div>
+                                    {{-- <small class="text-muted d-block mt-1" style="font-size: 11px;">
+                                        Otomatis mengikuti tarif master armada & rute yang dipilih (terkunci).
+                                    </small> --}}
                                 </div>
 
                                 <!-- REAL-TIME ERROR CAPACITY BADGE -->
@@ -207,8 +303,7 @@
                                             @endforeach
                                         </div>
                                         <div id="emptyRuteTol" class="text-center text-muted py-3 d-none"><small>Rute tol
-                                                tidak
-                                                ditemukan.</small></div>
+                                                tidak ditemukan.</small></div>
                                     </div>
                                 </div>
                                 <div id="selectedRuteTol" class="selected-pills-container"></div>
@@ -269,16 +364,23 @@
                     <!-- STANDAR FIXED COSTS FIELD -->
                     <div class="card mb-3 border">
                         <div class="card-body">
-                            <h6 class="fw-bold text-dark mb-3">Komponen Biaya Operasional / Kelompok</h6>
+                            <h6 class="fw-bold text-dark mb-3">Biaya Operasional Per Group</h6>
                             <div class="col g-2">
                                 <div class="col-md-12 mb-3 d-none" id="field-sewa-tambahan-wrapper">
-                                    <label class="small text-danger mb-1 fw-bold">Biaya Tambahan Sewa Armada</label>
+                                    <label class="small text-danger mb-1 fw-bold">
+                                        Biaya Tambahan Sewa Armada Karena Lebih dari 1 Hari
+                                        <span class="text-muted fw-normal" id="info-sewa-tambahan"></span>
+                                    </label>
                                     <div class="input-group input-group-sm">
                                         <span class="input-group-text">Rp</span>
                                         <input type="number" name="biaya_sewa_tambahan" id="biaya_sewa_tambahan"
-                                            class="form-control calc-trigger fixed-nominal"
+                                            class="form-control fw-bold calc-trigger fixed-nominal" min="0"
                                             value="{{ old('biaya_sewa_tambahan', 0) }}">
                                     </div>
+                                    {{-- <small class="text-muted" style="font-size: 11px;">
+                                        Default terisi otomatis dari tarif sewa 1 hari × hari tambahan, dapat disesuaikan
+                                        manual.
+                                    </small> --}}
                                 </div>
                                 <div class="col-md-12 mb-3 d-none" id="field-bbm-wrapper">
                                     <label class="small text-danger mb-1 fw-bold">Biaya BBM / Solar (Bus Non-Inc)</label>
@@ -304,7 +406,7 @@
                                         <span class="input-group-text">Rp</span>
                                         <input type="number" name="biaya_tip_driver"
                                             class="form-control calc-trigger fixed-nominal"
-                                            value="{{ old('biaya_tip_driver', 400000) }}">
+                                            value="{{ old('biaya_tip_driver', 1000000) }}">
                                     </div>
                                 </div>
                                 <div class="col-md-12 mb-3">
@@ -322,7 +424,7 @@
                                         <span class="input-group-text">Rp</span>
                                         <input type="number" name="biaya_parkir"
                                             class="form-control calc-trigger fixed-nominal"
-                                            value="{{ old('biaya_parkir', 200000) }}">
+                                            value="{{ old('biaya_parkir', 500000) }}">
                                     </div>
                                 </div>
                             </div>
@@ -332,14 +434,14 @@
                     <!-- STANDAR VARIABLE COSTS FIELD -->
                     <div class="card mb-3 border">
                         <div class="card-body">
-                            <h6 class="fw-bold text-dark mb-3">Komponen Biaya Per Pax / Orang</h6>
+                            <h6 class="fw-bold text-dark mb-3">Biaya Operasional Per Pax</h6>
                             <div class="row g-2">
                                 <div class="col-md-4">
                                     <label class="small text-muted mb-1 fw-bold">Biaya Snack</label>
                                     <div class="input-group input-group-sm mb-1">
                                         <span class="input-group-text">Rp</span>
                                         <input type="number" name="harga_snack" id="harga_snack"
-                                            class="form-control calc-trigger" value="{{ old('harga_snack', 10000) }}">
+                                            class="form-control calc-trigger" value="{{ old('harga_snack', 20000) }}">
                                     </div>
                                     <div class="input-group input-group-sm">
                                         <input type="number" name="jumlah_snack" id="jumlah_snack"
@@ -353,7 +455,7 @@
                                     <div class="input-group input-group-sm mb-1">
                                         <span class="input-group-text">Rp</span>
                                         <input type="number" name="harga_makan" id="harga_makan"
-                                            class="form-control calc-trigger" value="{{ old('harga_makan', 35000) }}">
+                                            class="form-control calc-trigger" value="{{ old('harga_makan', 75000) }}">
                                     </div>
                                     <div class="input-group input-group-sm">
                                         <input type="number" name="jumlah_makan" id="jumlah_makan"
@@ -368,7 +470,7 @@
                                         <span class="input-group-text">Rp</span>
                                         <input type="number" name="biaya_asuransi" id="biaya_asuransi"
                                             class="form-control calc-trigger var-nominal"
-                                            value="{{ old('biaya_asuransi', 5000) }}">
+                                            value="{{ old('biaya_asuransi', 10000) }}">
                                     </div>
                                 </div>
                             </div>
@@ -381,7 +483,7 @@
                             <div class="mb-3">
                                 <div class="mb-3">
                                     <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <label class="form-label fw-bold mb-0">Biaya Tambahan Custom (Kelompok)</label>
+                                        <label class="form-label fw-bold mb-0">Biaya lain-lain Per Group</label>
                                         <button type="button" class="btn btn-xs btn-outline-secondary btn-round"
                                             id="add-fixed-btn">
                                             <i class="fas fa-plus me-1"></i>Tambah Baris
@@ -394,7 +496,7 @@
 
                                 <div>
                                     <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <label class="form-label fw-bold mb-0">Biaya Tambahan Custom (Per Pax)</label>
+                                        <label class="form-label fw-bold mb-0">Biaya lain-lain Per Pax</label>
                                         <button type="button" class="btn btn-xs btn-outline-secondary btn-round"
                                             id="add-var-btn">
                                             <i class="fas fa-plus me-1"></i>Tambah Baris
@@ -428,12 +530,59 @@
                         </div>
                     </div>
 
+                    <!-- RUNDOWN ACARA / SUSUNAN KEGIATAN -->
+                    <div class="card mb-3 border">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    <h6 class="fw-bold text-dark mb-0">Rundown Perjalanan </h6>
+                                    {{-- <small class="text-muted">Susunan jadwal jam dan kegiatan selama perjalanan
+                                        wisata.</small> --}}
+                                </div>
+                                <button type="button" class="btn btn-xs btn-outline-primary btn-round"
+                                    id="add-rundown-btn">
+                                    <i class="fas fa-plus me-1"></i>Tambah Jadwal
+                                </button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-bordered align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 30%;">JAM</th>
+                                            <th style="width: 62%;">KEGIATAN</th>
+                                            <th style="width: 8%;" class="text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="wrapper-rundown">
+                                        <tr class="rundown-item">
+                                            <td>
+                                                <input type="text" name="rundown[0][jam]"
+                                                    class="form-control form-control-sm"
+                                                    placeholder="Contoh: 06.00 - 06.30 WIB">
+                                            </td>
+                                            <td>
+                                                <input type="text" name="rundown[0][kegiatan]"
+                                                    class="form-control form-control-sm"
+                                                    placeholder="Contoh: Persiapan pemberangkatan">
+                                            </td>
+                                            <td class="text-center">
+                                                <button type="button"
+                                                    class="btn btn-xs btn-link text-danger remove-rundown-btn">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- PREVIEW HASIL SINKRONISASI FASILITAS -->
                     <div class="mb-3">
                         <label for="fasilitas" class="form-label fw-bold">Fasilitas</label>
                         <textarea name="fasilitas" id="fasilitas" class="form-control bg-light" rows="5" readonly></textarea>
                     </div>
-
                 </div>
 
                 <!-- STICKY SIMULATION CARD CONTAINER -->
@@ -448,8 +597,12 @@
                         </div>
                         <div class="card-body p-3">
                             <div class="mb-3 pb-2 border-bottom">
-                                <span class="text-muted small">Total Peserta:</span>
-                                <h6 class="fw-bold text-dark mb-0" id="disp-total-peserta">50 Pax</h6>
+                                <span class="text-muted small">Peserta & Jadwal:</span>
+                                <div class="d-flex justify-content-between align-items-center mt-1">
+                                    <h6 class="fw-bold text-dark mb-0" id="disp-total-peserta">50 Pax</h6>
+                                    <span class="badge bg-light text-dark border" id="disp-durasi-badge">1H 0M •
+                                        PAGI</span>
+                                </div>
                             </div>
 
                             <div class="mb-3 pb-2 border-bottom">
@@ -472,11 +625,6 @@
                                         Pax:</span>
                                     <h3 class="fw-extrabold text-secondary mb-0" id="disp-final-pax">Rp 0</h3>
                                 </div>
-                                <hr class="my-2">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span class="text-muted small" style="font-size: 11px;">Total Omset:</span>
-                                    <h5 class="fw-bold text-success mb-0" id="disp-grand-total">Rp 0</h5>
-                                </div>
                             </div>
 
                             <button type="submit" id="submit-btn"
@@ -495,14 +643,17 @@
         document.addEventListener("DOMContentLoaded", function() {
             let fixedIndex = 0;
             let varIndex = 0;
+            let isSewaTambahanManual = {{ old('biaya_sewa_tambahan') !== null ? 'true' : 'false' }};
 
+            const waktuBerangkatSelect = document.getElementById('waktu_berangkat');
             const isMenginapSelect = document.getElementById('is_menginap');
             const jumlahHariInput = document.getElementById('jumlah_hari');
             const jumlahMalamInput = document.getElementById('jumlah_malam');
-            const armadaSelect = document.getElementById('armada_id');
+            const armadaInput = document.getElementById('armada_id');
+            const hargaSewaArmadaInput = document.getElementById('harga_sewa_armada');
+            const inputSewaTambahan = document.getElementById('biaya_sewa_tambahan');
             const submitBtn = document.getElementById('submit-btn');
 
-            // --- JAVASCRIPT REAL-TIME DYNAMIC STICKY LOGIC ---
             const stickyCard = document.getElementById('sticky-calculator');
             const stickyParent = document.getElementById('sticky-column-parent');
 
@@ -515,7 +666,6 @@
 
                 const parentRect = stickyParent.getBoundingClientRect();
 
-                // Ketika posisi atas parent sudah melewati offset top 90px
                 if (parentRect.top <= 90) {
                     if (!stickyCard.classList.contains('smart-sticky-active')) {
                         stickyCard.style.width = parentRect.width + 'px';
@@ -529,13 +679,11 @@
                 }
             }
 
-            // Dengarkan scroll pada window serta pembungkus internal elemen admin
             window.addEventListener('scroll', handleStickyPosition, {
                 passive: true
             });
             window.addEventListener('resize', handleStickyPosition);
 
-            // Mencari kontainer internal template jika scroll terjadi di dalam elemen bertipe overflow
             let scrollableParent = stickyParent.parentElement;
             while (scrollableParent && scrollableParent !== document.body) {
                 const computedStyle = window.getComputedStyle(scrollableParent);
@@ -547,7 +695,6 @@
                 scrollableParent = scrollableParent.parentElement;
             }
 
-            // --- KALKULASI & REALTIME TRIGGERS ---
             function formatRupiah(number) {
                 return new Intl.NumberFormat('id-ID', {
                     style: 'currency',
@@ -556,38 +703,117 @@
                 }).format(number);
             }
 
+            // --- SINKRONISASI DURASI HARI & MALAM YANG FLEKSIBEL ---
+            function updateDurasiState(isModeChanged = false) {
+                const isMenginap = isMenginapSelect.value === 'ya';
+                const helperText = document.getElementById('durasi-helper-text');
+
+                if (!isMenginap) {
+                    jumlahHariInput.value = 1;
+                    jumlahMalamInput.value = 0;
+                    jumlahHariInput.readOnly = true;
+                    jumlahMalamInput.readOnly = true;
+                    jumlahMalamInput.min = 0;
+                    helperText.innerText = 'Paket 1 Hari (PP)';
+                    return;
+                }
+
+                jumlahHariInput.readOnly = false;
+                jumlahMalamInput.readOnly = false;
+                jumlahHariInput.min = 1;
+                jumlahMalamInput.min = 1;
+
+                if (isModeChanged) {
+                    // Saat baru pindah dari "tidak menginap" ke "menginap", isi nilai awal 2H 1M jika masih 1H 0M
+                    if ((parseInt(jumlahHariInput.value) || 1) < 2) {
+                        jumlahHariInput.value = 2;
+                    }
+                    if ((parseInt(jumlahMalamInput.value) || 0) < 1) {
+                        jumlahMalamInput.value = 1;
+                    }
+                }
+
+                const hari = Math.max(parseInt(jumlahHariInput.value) || 1, 1);
+                const malam = Math.max(parseInt(jumlahMalamInput.value) || 1, 1);
+                helperText.innerText = `Format: ${hari} Hari ${malam} Malam`;
+            }
+
+            waktuBerangkatSelect.addEventListener('change', recalculate);
+
+            isMenginapSelect.addEventListener('change', function() {
+                isSewaTambahanManual = false;
+                updateDurasiState(true);
+                recalculate();
+            });
+
+            jumlahHariInput.addEventListener('input', function() {
+                if (this.value !== '') {
+                    isSewaTambahanManual = false;
+                    updateDurasiState(false);
+                    recalculate();
+                }
+            });
+            jumlahHariInput.addEventListener('change', function() {
+                if ((parseInt(this.value) || 0) < 1) this.value = 1;
+                isSewaTambahanManual = false;
+                updateDurasiState(false);
+                recalculate();
+            });
+
+            jumlahMalamInput.addEventListener('input', function() {
+                if (this.value !== '') {
+                    updateDurasiState(false);
+                    recalculate();
+                }
+            });
+            jumlahMalamInput.addEventListener('change', function() {
+                if (isMenginapSelect.value === 'ya' && (parseInt(this.value) || 0) < 1) {
+                    this.value = 1;
+                }
+                updateDurasiState(false);
+                recalculate();
+            });
+
+            // Tandai jika admin mengedit nominal tambahan sewa secara manual
+            inputSewaTambahan.addEventListener('input', function() {
+                isSewaTambahanManual = true;
+            });
+
+            // --- LOGIKA MENGINAP & DEFAULT TARIF SEWA / 1 HARI ---
             function handleMenginapLogic() {
                 const isMenginap = isMenginapSelect.value === 'ya';
                 const fieldPenginapan = document.getElementById('field-penginapan-wrapper');
                 const fieldSewaTambahan = document.getElementById('field-sewa-tambahan-wrapper');
+                const infoSewaTambahan = document.getElementById('info-sewa-tambahan');
 
                 if (isMenginap) {
                     fieldPenginapan.classList.remove('d-none');
                     fieldSewaTambahan.classList.remove('d-none');
 
-                    if (parseInt(jumlahHariInput.value) < 2) jumlahHariInput.value = 2;
-                    if (parseInt(jumlahMalamInput.value) < 1) jumlahMalamInput.value = 1;
-                    jumlahHariInput.min = 2;
-                    jumlahMalamInput.min = 1;
+                    const hari = Math.max(parseInt(jumlahHariInput.value) || 1, 1);
+                    const extraDays = Math.max(hari - 1, 1);
+                    const unit = parseInt(document.getElementById('jumlah_unit_armada').value) || 1;
+                    const tarif1Hari = parseFloat(armadaInput.getAttribute('data-sewa') || 0);
+
+                    if (!isSewaTambahanManual) {
+                        inputSewaTambahan.value = tarif1Hari * extraDays * unit;
+                    }
+                    infoSewaTambahan.innerText =
+                        `(Default: ${extraDays} hari × ${formatRupiah(tarif1Hari)} × ${unit} unit)`;
                 } else {
                     fieldPenginapan.classList.add('d-none');
                     fieldSewaTambahan.classList.add('d-none');
                     document.getElementById('biaya_penginapan').value = 0;
-                    document.getElementById('biaya_sewa_tambahan').value = 0;
-
-                    jumlahHariInput.value = 1;
-                    jumlahMalamInput.value = 0;
-                    jumlahHariInput.min = 1;
-                    jumlahMalamInput.min = 0;
+                    inputSewaTambahan.value = 0;
+                    infoSewaTambahan.innerText = '';
                 }
             }
 
             function handleArmadaSolarLogic() {
-                const selectedOption = armadaSelect.options[armadaSelect.selectedIndex];
-                const isIncludeSolar = selectedOption ? selectedOption.getAttribute('data-solar') : 'ya';
+                const isIncludeSolar = armadaInput.getAttribute('data-solar') || 'ya';
                 const fieldBbm = document.getElementById('field-bbm-wrapper');
 
-                if (isIncludeSolar === 'tidak') {
+                if (armadaInput.value !== '' && isIncludeSolar === 'tidak') {
                     fieldBbm.classList.remove('d-none');
                 } else {
                     fieldBbm.classList.add('d-none');
@@ -598,7 +824,7 @@
             function syncFasilitas() {
                 let items = ['Dokumentasi', 'P3K'];
 
-                if (armadaSelect.value !== '') {
+                if (armadaInput.value !== '') {
                     items.unshift('Bus Pariwisata');
                 }
 
@@ -635,14 +861,13 @@
             function validateCapacity() {
                 const peserta = parseInt(document.getElementById('jumlah_peserta').value) || 0;
                 const unit = parseInt(document.getElementById('jumlah_unit_armada').value) || 1;
-                const selectedOption = armadaSelect.options[armadaSelect.selectedIndex];
-                const seatPerUnit = selectedOption ? parseInt(selectedOption.getAttribute('data-seat') || 0) : 0;
+                const seatPerUnit = parseInt(armadaInput.getAttribute('data-seat') || 0);
 
                 const totalKapasitas = seatPerUnit * unit;
                 const wrapper = document.getElementById('capacity-error-wrapper');
                 const msg = document.getElementById('capacity-error-msg');
 
-                if (armadaSelect.value !== '' && peserta > totalKapasitas) {
+                if (armadaInput.value !== '' && peserta > totalKapasitas) {
                     wrapper.classList.remove('d-none');
                     msg.innerText =
                         `Kapasitas tidak mencukupi! Peserta (${peserta} pax) melebihi batas kapasitas total armada (${totalKapasitas} seat dari ${unit} unit).`;
@@ -660,12 +885,14 @@
                 syncFasilitas();
 
                 let peserta = parseInt(document.getElementById('jumlah_peserta').value) || 1;
-                let selectedOption = armadaSelect.options[armadaSelect.selectedIndex];
-                let sewaBase = parseFloat(selectedOption ? selectedOption.getAttribute('data-sewa') || 0 : 0);
+                let hari = parseInt(jumlahHariInput.value) || 1;
+                let malam = parseInt(jumlahMalamInput.value) || 0;
+                let waktu = waktuBerangkatSelect.value.toUpperCase();
+                let sewaBase = parseFloat(armadaInput.getAttribute('data-sewa') || 0);
                 let unit = parseInt(document.getElementById('jumlah_unit_armada').value) || 1;
 
-                // 1. Hitung Fixed Costs (Sewa Bus + Tol + Semua Input .fixed-nominal)
-                let totalArmada = sewaBase * unit;
+                let totalArmadaDasar = sewaBase * unit;
+                let biayaSewaTambahan = parseFloat(inputSewaTambahan.value || 0);
 
                 let totalTol = 0;
                 document.querySelectorAll('input[name="rute_tol_ids[]"]:checked').forEach(cb => {
@@ -674,16 +901,14 @@
 
                 let totalFixedLainnya = 0;
                 document.querySelectorAll('.fixed-nominal').forEach(inp => {
-                    // Hanya menghitung input yang tidak tersembunyi (d-none)
                     if (inp.offsetParent !== null) {
                         totalFixedLainnya += parseFloat(inp.value || 0);
                     }
                 });
 
-                let totalBiayaFixed = totalArmada + totalTol + totalFixedLainnya;
+                let totalBiayaFixed = totalArmadaDasar + totalTol + totalFixedLainnya;
                 let biayaFixedPerPax = totalBiayaFixed / peserta;
 
-                // 2. Hitung Variable Costs (HTM + Snack + Makan + Input .var-nominal)
                 let totalHTM = 0;
                 document.querySelectorAll('input[name="destinasi_ids[]"]:checked').forEach(cb => {
                     totalHTM += parseFloat(cb.getAttribute('data-htm') || 0);
@@ -704,28 +929,74 @@
 
                 let biayaVarPerPax = totalHTM + totalSnackPerPax + totalMakanPerPax + customVarPerPax;
 
-                // 3. Modal & Margin Per Pax
                 let modalPerPax = biayaFixedPerPax + biayaVarPerPax;
                 let marginPerPax = parseFloat(document.getElementById('margin_per_pax').value || 0);
-
-                // 4. HARGA AKHIR TANPA PEMBULATAN (NILAI ASLI)
                 let finalPerPaxMurni = modalPerPax + marginPerPax;
 
-                // Total Biaya Operasional & Grand Total Omset
                 let totalBiayaOperasional = totalBiayaFixed + (biayaVarPerPax * peserta);
                 let grandTotal = finalPerPaxMurni * peserta;
 
-                // Update Display DOM Simulasi Real-Time
                 document.getElementById('disp-total-peserta').innerText = peserta + ' Pax';
+                document.getElementById('disp-durasi-badge').innerText = `${hari}H ${malam}M • ${waktu}`;
                 document.getElementById('disp-total-biaya').innerText = formatRupiah(totalBiayaOperasional);
                 document.getElementById('disp-biaya-per-pax').innerText = '(Modal/Pax: ' + formatRupiah(
                     modalPerPax) + ')';
                 document.getElementById('disp-margin-pax').innerText = formatRupiah(marginPerPax);
-
-                // Tampilkan Harga Per Pax ASLI tanpa pembulatan di card simulasi
                 document.getElementById('disp-final-pax').innerText = formatRupiah(finalPerPaxMurni);
-                document.getElementById('disp-grand-total').innerText = formatRupiah(grandTotal);
             }
+
+            // --- SEARCHABLE DROPDOWN ARMADA ---
+            const searchArmadaInput = document.getElementById('searchArmada');
+            const armadaOptions = document.querySelectorAll('.armada-option-item');
+            const emptyArmadaState = document.getElementById('emptyArmada');
+            const armadaPlaceholder = document.getElementById('armadaPlaceholder');
+            const armadaDropdownWrapper = document.getElementById('armadaDropdownWrapper');
+
+            armadaDropdownWrapper.addEventListener('shown.bs.dropdown', function() {
+                searchArmadaInput.focus();
+            });
+
+            searchArmadaInput.addEventListener('input', function() {
+                const keyword = this.value.toLowerCase().trim();
+                let visible = 0;
+                armadaOptions.forEach(opt => {
+                    if (opt.dataset.name.includes(keyword)) {
+                        opt.classList.remove('d-none');
+                        visible++;
+                    } else {
+                        opt.classList.add('d-none');
+                    }
+                });
+                emptyArmadaState.classList.toggle('d-none', visible > 0);
+            });
+
+            armadaOptions.forEach(opt => {
+                opt.addEventListener('click', function() {
+                    armadaOptions.forEach(item => item.classList.remove('active'));
+                    this.classList.add('active');
+
+                    armadaInput.value = this.dataset.id;
+                    armadaInput.setAttribute('data-sewa', this.dataset.sewa);
+                    armadaInput.setAttribute('data-seat', this.dataset.seat);
+                    armadaInput.setAttribute('data-solar', this.dataset.solar);
+
+                    // Field tarif dasar disabled, langsung update nilai tampilannya
+                    hargaSewaArmadaInput.value = this.dataset.sewa;
+
+                    // Reset manual flag agar sewa tambahan otomatis mengikuti tarif baru jika menginap
+                    isSewaTambahanManual = false;
+
+                    armadaPlaceholder.textContent = this.dataset.label;
+                    armadaPlaceholder.classList.remove('text-muted');
+                    armadaPlaceholder.classList.add('text-dark', 'fw-semibold');
+
+                    recalculate();
+                });
+            });
+
+            document.getElementById('jumlah_unit_armada').addEventListener('input', function() {
+                isSewaTambahanManual = false;
+            });
 
             document.addEventListener('input', function(e) {
                 if (e.target.classList.contains('calc-trigger')) recalculate();
@@ -876,6 +1147,42 @@
                 unitName: 'destinasi'
             });
 
+            // --- RUNDOWN DYNAMIC ROWS ---
+            let rundownIndex = 1;
+            document.getElementById('add-rundown-btn').addEventListener('click', function() {
+                const wrapper = document.getElementById('wrapper-rundown');
+                const rowHtml = `
+                    <tr class="rundown-item">
+                        <td>
+                            <input type="text" name="rundown[${rundownIndex}][jam]" class="form-control form-control-sm"
+                                placeholder="Contoh: 06.30 - 07.00 WIB">
+                        </td>
+                        <td>
+                            <input type="text" name="rundown[${rundownIndex}][kegiatan]" class="form-control form-control-sm"
+                                placeholder="Contoh: Perjalanan menuju lokasi wisata">
+                        </td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-xs btn-link text-danger remove-rundown-btn">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+                wrapper.insertAdjacentHTML('beforeend', rowHtml);
+                rundownIndex++;
+            });
+
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('.remove-rundown-btn')) {
+                    const rows = document.querySelectorAll('.rundown-item');
+                    if (rows.length > 1) {
+                        e.target.closest('tr').remove();
+                    } else {
+                        e.target.closest('tr').querySelectorAll('input').forEach(inp => inp.value = '');
+                    }
+                }
+            });
+
+            updateDurasiState(false);
             recalculate();
             handleStickyPosition();
         });

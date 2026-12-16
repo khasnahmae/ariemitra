@@ -122,7 +122,7 @@
                 <!-- Submit Button -->
                 <button type="submit"
                     class="w-full py-4 px-6 bg-custom-green text-white font-bold rounded-full text-sm shadow-md hover:shadow-lg transition duration-200">
-                    Masuk Panel Admin
+                    Masuk
                 </button>
             </form>
 

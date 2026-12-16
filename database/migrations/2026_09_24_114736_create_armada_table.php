@@ -15,11 +15,13 @@ return new class extends Migration
             $table->id();
             $table->uuid('uuid')->unique();
             $table->string('jenis_armada', 100);
+            $table->string('nama_po', 100);
             $table->integer('kapasitas');
-            $table->decimal('harga_sewa', 12, 2)->default(0);
+            $table->string('rute_tujuan', 150);
             $table->enum('is_include_solar', ['ya', 'tidak'])->default('ya');
+            $table->decimal('harga_sewa', 12, 2)->default(0);
+            $table->unique(['jenis_armada', 'nama_po', 'kapasitas', 'rute_tujuan']);
             $table->timestamps();
-            $table->unique(['jenis_armada', 'kapasitas']);
         });
     }
 

@@ -11,9 +11,11 @@
                             <tr>
                                 <th>No Invoice</th>
                                 <th>Pemesan</th>
-                                <th>Tujuan / Paket</th>
+                                <th>Paket</th>
                                 <th>Tgl Keberangkatan</th>
-                                <th>Total Biaya</th>
+                                <th>ALAMAT PENJEMPUTAN</th>
+                                <th>JAM PENJEMPUTAN</th>
+                                <th>Total Tagihan</th>
                                 <th>Status</th>
                                 <th class="text-end" style="width: 280px;">Aksi</th>
                             </tr>
@@ -28,6 +30,8 @@
                                     </td>
                                     <td>{{ $b->tujuan_wisata ?? '-' }}</td>
                                     <td>{{ !empty($b->tanggal_keberangkatan) ? \Carbon\Carbon::parse($b->tanggal_keberangkatan)->format('d/m/Y') : '-' }}
+                                    <td>{{ $b->alamat_penjemputan }}
+                                    <td>{{ $b->jam_penjemputan }}
                                     </td>
                                     <td class="fw-bold text-success">
                                         Rp {{ number_format($b->biaya_sewa ?? 0, 0, ',', '.') }}
@@ -49,12 +53,52 @@
                                         <div class="d-flex justify-content-end gap-1">
 
                                             <!-- 1. Modal Verifikasi Pembayaran -->
+                                            <!-- 1. Modal Verifikasi Pembayaran -->
                                             @if (($b->status ?? '') == 'pending_verification')
                                                 <button type="button" class="btn btn-sm btn-warning" data-bs-toggle="modal"
                                                     data-bs-target="#modalVerifikasi{{ $b->id }}"
                                                     title="Verifikasi Pembayaran">
-                                                    <i class="fa fa-check-circle me-1"></i> Verifikasi Bayar
+                                                    <i class="fa fa-check-circle me-1"></i> Verifikasi
                                                 </button>
+
+                                                @php
+                                                    $nominalDraft =
+                                                        $b->dp_2 > 0
+                                                            ? $b->dp_2
+                                                            : ($b->dp_1 > 0
+                                                                ? $b->dp_1
+                                                                : $b->biaya_sewa);
+
+                                                    $fotoUrl =
+                                                        !empty($b->bukti_pembayaran) &&
+                                                        \Illuminate\Support\Str::startsWith($b->bukti_pembayaran, [
+                                                            'http://',
+                                                            'https://',
+                                                        ])
+                                                            ? $b->bukti_pembayaran
+                                                            : asset('storage/' . $b->bukti_pembayaran);
+
+                                                    // Normalisasi nomor telepon client ke format internasional 628xxx untuk WhatsApp
+                                                    $rawPhone = preg_replace('/[^0-9]/', '', $b->telepon_pemesan ?? '');
+                                                    if (\Illuminate\Support\Str::startsWith($rawPhone, '0')) {
+                                                        $waPhone = '62' . substr($rawPhone, 1);
+                                                    } elseif (\Illuminate\Support\Str::startsWith($rawPhone, '8')) {
+                                                        $waPhone = '62' . $rawPhone;
+                                                    } else {
+                                                        $waPhone = $rawPhone;
+                                                    }
+
+                                                    $pesanWa = urlencode(
+                                                        "Halo Kak *{$b->nama_pemesan}*, kami dari Admin *Arie Mitra Tour & Travel* ingin mengonfirmasi bukti pembayaran untuk pemesanan:\n\n" .
+                                                            "• No. Invoice: *{$b->no_invoice}*\n" .
+                                                            "• Paket Wisata: *{$b->tujuan_wisata}*\n" .
+                                                            '• Nominal Tercatat: *Rp ' .
+                                                            number_format($nominalDraft, 0, ',', '.') .
+                                                            "*\n\n" .
+                                                            'Terdapat ketidaksesuaian pada bukti/nominal pembayaran yang dikirim. Mohon konfirmasinya ya Kak, terima kasih.',
+                                                    );
+                                                    $waClientLink = "https://wa.me/{$waPhone}?text={$pesanWa}";
+                                                @endphp
 
                                                 <div class="modal fade" id="modalVerifikasi{{ $b->id }}"
                                                     tabindex="-1">
@@ -73,31 +117,15 @@
                                                                 <div class="modal-body text-start">
                                                                     <p class="mb-1"><strong>Pemesan:</strong>
                                                                         {{ $b->nama_pemesan }}</p>
-                                                                    <p class="mb-1"><strong>Metode:</strong> <span
+                                                                    <p class="mb-1"><strong>No. Telepon / WA:</strong>
+                                                                        {{ $b->telepon_pemesan }}</p>
+                                                                    <p class="mb-1"><strong>Metode:</strong>
+                                                                        <span
                                                                             class="badge bg-secondary">{{ strtoupper($b->metode_pembayaran ?? 'TRANSFER') }}</span>
                                                                     </p>
 
-                                                                    @php
-                                                                        $nominalDraft =
-                                                                            $b->dp_2 > 0
-                                                                                ? $b->dp_2
-                                                                                : ($b->dp_1 > 0
-                                                                                    ? $b->dp_1
-                                                                                    : $b->biaya_sewa);
-                                                                        $fotoUrl =
-                                                                            !empty($b->bukti_pembayaran) &&
-                                                                            \Illuminate\Support\Str::startsWith(
-                                                                                $b->bukti_pembayaran,
-                                                                                ['http://', 'https://'],
-                                                                            )
-                                                                                ? $b->bukti_pembayaran
-                                                                                : asset(
-                                                                                    'storage/' . $b->bukti_pembayaran,
-                                                                                );
-                                                                    @endphp
-
                                                                     @if (!empty($b->bukti_pembayaran) && ($b->metode_pembayaran ?? '') == 'transfer')
-                                                                        <div class="mb-3">
+                                                                        <div class="mb-3 mt-2">
                                                                             <label class="form-label fw-bold">Bukti
                                                                                 Transfer:</label><br>
                                                                             <a href="{{ $fotoUrl }}" target="_blank">
@@ -109,7 +137,7 @@
                                                                         </div>
                                                                     @endif
 
-                                                                    <div class="mb-3">
+                                                                    <div class="mb-3 mt-2">
                                                                         <label class="form-label fw-bold">Nominal Pembayaran
                                                                             Diterima (Rp)</label>
                                                                         <input type="number" name="jumlah_bayar"
@@ -117,24 +145,27 @@
                                                                             class="form-control" min="1" required>
                                                                     </div>
                                                                 </div>
-                                                                <div class="modal-footer">
-                                                                    <button type="button" class="btn btn-secondary"
-                                                                        data-bs-dismiss="modal">Batal</button>
-                                                                    <button type="submit" class="btn btn-success"><i
-                                                                            class="fa fa-check me-1"></i> Terima
-                                                                        Pembayaran</button>
+                                                                <div class="modal-footer justify-content-between">
+                                                                    @if (!empty($waPhone))
+                                                                        <a href="{{ $waClientLink }}" target="_blank"
+                                                                            class="btn btn-outline-danger">
+                                                                            <i class="fab fa-whatsapp me-1"></i> Hubungi
+                                                                            Client
+                                                                        </a>
+                                                                    @else
+                                                                        <span class="text-muted small">No. WA tidak
+                                                                            tersedia</span>
+                                                                    @endif
+
+                                                                    <button type="submit" class="btn btn-success">
+                                                                        <i class="fa fa-check me-1"></i> Terima Pembayaran
+                                                                    </button>
                                                                 </div>
                                                             </form>
                                                         </div>
                                                     </div>
                                                 </div>
                                             @endif
-
-                                            <!-- 2. Cetak Invoice -->
-                                            <a href="{{ route('admin.booking.cetak-invoice', $b->uuid) }}" target="_blank"
-                                                class="btn btn-sm btn-outline-info" title="Cetak Perintah Bayar">
-                                                <i class="fa fa-file-invoice-dollar me-1"></i> Invoice
-                                            </a>
 
                                             <!-- 3. Terima Tunai Langsung di Kantor -->
                                             @if (in_array($b->status ?? '', ['pending', 'booked']))

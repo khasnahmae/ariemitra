@@ -36,7 +36,7 @@ class DashboardController extends Controller
             ->take(3)
             ->get();
 
-        return view('client.dashboard', compact(
+        return view('admin.dashboard', compact(
             'totalPemesanan',
             'bookingAktif',
             'totalSelesai',

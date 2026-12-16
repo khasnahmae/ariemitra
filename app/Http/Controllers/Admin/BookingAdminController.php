@@ -10,6 +10,8 @@ class BookingAdminController extends Controller
 {
     public function index()
     {
+        Booking::autoRejectExpired();
+
         $bookings = Booking::latest()->get();
         return view('admin.booking.index', compact('bookings'));
     }
@@ -28,15 +30,18 @@ class BookingAdminController extends Controller
 
     public function verifikasiPembayaran(Request $request, $uuid)
     {
+        Booking::autoRejectExpired();
         $booking = Booking::where('uuid', $uuid)->firstOrFail();
 
+        if (in_array($booking->status, ['rejected', 'cancelled'])) {
+            return back()->with('error', 'Transaksi ini sudah kedaluwarsa/dibatalkan dan tidak dapat diverifikasi.');
+        }
         $request->validate([
             'jumlah_bayar' => 'required|numeric|min:1',
         ]);
 
         $bayar = (float) $request->jumlah_bayar;
 
-        // Tentukan nilai alokasi pembayaran
         if ($booking->dp_1 == 0 || ($booking->dp_1 > 0 && $booking->status === 'pending_verification' && $booking->dp_2 == 0)) {
             $booking->dp_1 = $bayar;
         } else {

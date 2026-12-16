@@ -3,253 +3,309 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Proposal Penawaran - {{ $proposal->kode_proposal }}</title>
+    <title>Katalog Paket Wisata - Arie Mitra Tour & Travel</title>
     <style>
         @page {
-            size: A4;
-            margin: 30px 35px;
+            size: A4 portrait;
+            margin: 12mm;
+        }
+
+        * {
+            box-sizing: border-box;
         }
 
         body {
-            font-family: DejaVu Sans, Arial, Helvetica, sans-serif;
-            color: #0F172A;
-            font-size: 10px;
-            line-height: 1.5;
+            font-family: Arial, Helvetica, sans-serif;
             margin: 0;
             padding: 0;
+            color: #111;
+            font-size: 11px;
         }
 
-        table {
+        .page-wrapper {
+            border: 4px double #1a2a4a;
+            padding: 6px;
+            page-break-after: always;
+            position: relative;
+        }
+
+        .page-wrapper:last-child {
+            page-break-after: auto;
+        }
+
+        .inner-border {
+            border: 1.5px solid #1a2a4a;
+            padding: 12px 16px;
+            min-height: 256mm;
+            position: relative;
+        }
+
+        /* KOP SURAT */
+        .kop-table {
+            width: 100%;
+            border-bottom: 2.5px solid #0077b6;
+            padding-bottom: 6px;
+            margin-bottom: 12px;
+        }
+
+        .kop-table td {
+            vertical-align: middle;
+        }
+
+        .logo-cell {
+            width: 75px;
+            text-align: center;
+        }
+
+        .logo-cell img {
+            width: 68px;
+            height: auto;
+        }
+
+        .kop-center {
+            text-align: center;
+            padding: 0 6px;
+        }
+
+        .kop-title-top {
+            font-size: 13px;
+            font-weight: bold;
+            color: #0077b6;
+            letter-spacing: 0.5px;
+            margin: 0;
+        }
+
+        .kop-brand {
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 20px;
+            font-weight: bold;
+            font-style: italic;
+            color: #d9534f;
+            margin: 2px 0;
+        }
+
+        .kop-address {
+            font-size: 9.5px;
+            font-weight: bold;
+            font-style: italic;
+            color: #005f99;
+            margin: 2px 0;
+        }
+
+        .kop-contact {
+            font-size: 9.5px;
+            font-weight: bold;
+            color: #111;
+            margin-top: 3px;
+        }
+
+        .kop-contact span {
+            color: #005f99;
+        }
+
+        /* JUDUL KATEGORI PAKET */
+        .kategori-header {
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin: 10px 0 14px 0;
+            letter-spacing: 0.5px;
+        }
+
+        .kategori-header .tujuan {
+            text-decoration: underline;
+        }
+
+        /* KOTAK SUB PAKET (1A, 1B) */
+        .subpaket-box {
+            border: 1.5px solid #222;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+        }
+
+        .subpaket-table {
+            width: 100%;
             border-collapse: collapse;
         }
 
-        .header {
-            margin-bottom: 24px;
-            padding-bottom: 12px;
-            border-bottom: #0F172A 0.5px solid;
-        }
-
-        .brand-name {
-            font-size: 20px;
-            font-weight: bold;
-            color: #1E3A8A;
-        }
-
-        .company-info {
-            font-size: 10px;
-            color: #64748B;
-            margin-top: 4px;
-        }
-
-        .proposal-badge {
-            text-align: right;
-        }
-
-        .proposal-code {
-            font-size: 10px;
-            color: #64748B;
-            font-weight: bold;
-        }
-
-        .logo {
-            max-width: 95px;
-            max-height: 42px;
-        }
-
-        .section-header {
-            font-size: 10px;
-            font-weight: bold;
-            color: #0F172A;
-            text-transform: uppercase;
-            margin-bottom: 8px;
-        }
-
-        .client-block,
-        .dest-block,
-        .facility-block {
-            margin-bottom: 22px;
-        }
-
-        .client-table,
-        .dest-table {
-            width: 100%;
-        }
-
-        .client-table td,
-        .dest-table td {
-            padding: 3px 0;
+        .subpaket-table td {
             vertical-align: top;
         }
 
-        .meta-label {
-            font-size: 9px;
-            color: #0F172A;
-            font-weight: normal;
-            width: 25%;
+        .col-left {
+            width: 58%;
+            padding-right: 12px;
         }
 
-        .meta-separator {
-            width: 3%;
+        .col-right {
+            width: 42%;
+            padding-left: 8px;
+        }
+
+        .subpaket-title {
+            font-size: 13px;
+            font-weight: bold;
+            text-align: center;
+            margin: 0 0 6px 0;
+            text-transform: uppercase;
+        }
+
+        .section-badge {
+            display: inline-block;
+            border: 1px solid #222;
+            padding: 2px 10px;
+            font-weight: bold;
+            font-size: 10.5px;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        .item-list {
+            margin: 0 0 12px 0;
+            padding-left: 18px;
+            font-size: 11px;
+            line-height: 1.45;
+        }
+
+        .harga-box {
+            font-size: 13px;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        .harga-label {
+            text-decoration: underline;
+        }
+
+        /* CATATAN KAKI (NB) */
+        .nb-footer {
+            position: absolute;
+            bottom: 16px;
+            left: 24px;
+            right: 24px;
+            font-size: 10.5px;
             font-weight: bold;
         }
 
-        .meta-value {
-            font-size: 10px;
-            font-weight: bold;
-            color: #0F172A;
-            width: 72%;
-        }
-
-        .facility-item {
-            padding: 3px 0;
-            font-size: 10px;
-            color: #0F172A;
-        }
-
-        .bullet-dot {
-            color: #1E3A8A;
-            font-weight: bold;
-            margin-right: 6px;
-        }
-
-        .price-container {
-            margin-top: 24px;
-            margin-bottom: 24px;
-        }
-
-        .price-amount {
-            font-size: 18px;
-            color: #1E3A8A;
-            font-weight: bold;
-        }
-
-        .signature-wrapper {
-            margin-top: 28px;
+        .nb-table td {
+            vertical-align: top;
         }
     </style>
 </head>
 
 <body>
-
-    @php
-        $destinations = $proposal->proposalDestinasi ?? collect();
-        $facilities = [];
-        if ($proposal->fasilitas) {
-            $facilities = array_filter(array_map('trim', explode("\n", str_replace("\r", '', $proposal->fasilitas))));
-        }
-    @endphp
-
-    <!-- HEADER KOP -->
-    <div class="header">
-        <table style="width: 100%;">
-            <tr>
-                <td style="width: 62%; vertical-align: middle;">
-                    <div class="brand-name">Arie Mitra Tour & Travel</div>
-                    <div class="company-info">
-                        Jl. Perintis Kemerdekaan No.20 Taman, Pemalang (Depan Texmaco)<br>
-                        Telp/WA: 0877 2208 2751 &nbsp;|&nbsp; Email: selfianamiftahuljanah@gmail.com
-                    </div>
-                </td>
-                <td style="width: 38%; vertical-align: middle;" class="proposal-badge">
-                    @if (file_exists(public_path('images/logo.png')))
-                        <img src="{{ public_path('images/logo.png') }}" class="logo" alt="Logo">
-                    @endif
-                    <div class="proposal-code">{{ $proposal->kode_proposal }}</div>
-                </td>
-            </tr>
-        </table>
-    </div>
-
-    <!-- INFORMASI PERJALANAN -->
-    <div class="client-block">
-        <div class="section-header">Informasi Rencana Perjalanan</div>
-        <table class="client-table">
-            <tr>
-                <td class="meta-label">Durasi Perjalanan</td>
-                <td class="meta-separator">:</td>
-                <td class="meta-value">
-                    {{ $proposal->jumlah_hari }} Hari {{ $proposal->jumlah_malam }} Malam
-                    ({{ $proposal->is_menginap === 'ya' ? 'Menginap' : 'Tidak Menginap' }})
-                </td>
-            </tr>
-            <tr>
-                <td class="meta-label">Jumlah Peserta</td>
-                <td class="meta-separator">:</td>
-                <td class="meta-value">{{ $proposal->jumlah_peserta }} Pax</td>
-            </tr>
-        </table>
-    </div>
-
-    <!-- DESTINASI WISATA -->
-    <div class="dest-block">
-        <div class="section-header">Destinasi Wisata Yang Dikunjungi</div>
-        <table class="dest-table">
-            <tbody>
-                @forelse ($destinations as $index => $pd)
+    @foreach ($pages as $page)
+        @php
+            $kategori = $page['kategori'];
+        @endphp
+        <div class="page-wrapper">
+            <div class="inner-border">
+                {{-- KOP SURAT --}}
+                <table class="kop-table">
                     <tr>
-                        <td class="meta-label">
-                            <span style="margin-right: 4px;">{{ $index + 1 }}.</span>
-                            {{ $pd->destinasi->nama_destinasi ?? 'Objek Wisata' }} ({{ $pd->destinasi->lokasi ?? '' }})
+                        <td class="logo-cell">
+                            @if (file_exists(public_path('assets/img/logo-amt.png')))
+                                <img src="{{ public_path('assets/img/logo-amt.png') }}" alt="Logo AMT">
+                            @endif
                         </td>
-                        <td class="meta-separator">:</td>
-                        <td class="meta-value">
-                            Rp {{ number_format($pd->htm_snapshot, 0, ',', '.') }} / pax
+                        <td class="kop-center">
+                            <p class="kop-title-top">BIRO PERJALANAN TOUR &amp; TRAVEL</p>
+                            <p class="kop-brand">Arie Mitra Sejati</p>
+                            <p class="kop-address">Jl. Perintis Kemerdekaan No.20 Taman - Pemalang (Depan Texmaco)</p>
+                            <p class="kop-contact">
+                                HP./WA 0877 2208 2751 &nbsp;&nbsp;
+                                <span>Email : selfianamiftahuljanah@gmail.com</span>
+                            </p>
+                        </td>
+                        <td class="logo-cell">
+                            @if (file_exists(public_path('assets/img/logo-pemalang.png')))
+                                <img src="{{ public_path('assets/img/logo-pemalang.png') }}" alt="Logo">
+                            @endif
                         </td>
                     </tr>
-                @empty
-                    <tr>
-                        <td colspan="3" style="color: #64748B;">Belum ada destinasi terpilih.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
+                </table>
 
-    <!-- FASILITAS -->
-    <div class="facility-block">
-        <div class="section-header">Fasilitas Termasuk (All-In)</div>
-        <div class="facility-list">
-            @forelse ($facilities as $facility)
-                <div class="facility-item">
-                    <span class="bullet-dot">&#10003;</span> {{ $facility }}
+                {{-- JUDUL KATEGORI PAKET --}}
+                <div class="kategori-header">
+                    PAKET {{ $kategori->nomor_paket ?? '-' }} :
+                    <span class="tujuan">{{ strtoupper($kategori->nama_paket ?? '') }}</span>
                 </div>
-            @empty
-                <div style="color: #64748B;">Fasilitas belum ditentukan.</div>
-            @endforelse
+
+                {{-- DAFTAR SUB PAKET (MAKSIMAL 2 PER HALAMAN: 1A, 1B) --}}
+                @foreach ($page['items'] as $proposal)
+                    @php
+                        // Susun daftar fasilitas termasuk info seat armada
+                        $armadaRel = $proposal->proposalArmada->first();
+                        $kapasitasSeat = $armadaRel && $armadaRel->armada ? $armadaRel->armada->kapasitas : null;
+
+                        $rawFasilitas = array_filter(array_map('trim', explode("\n", $proposal->fasilitas ?? '')));
+                        $fasilitasList = [];
+
+                        foreach ($rawFasilitas as $fas) {
+                            $fasilitasList[] = $fas;
+                            if (stripos($fas, 'Bus Pariwisata') !== false && $kapasitasSeat) {
+                                $fasilitasList[] = 'Set 2-2 isi ' . $kapasitasSeat;
+                            }
+                        }
+                    @endphp
+
+                    <div class="subpaket-box">
+                        <table class="subpaket-table">
+                            <tr>
+                                {{-- KOLOM KIRI: JUDUL SUB PAKET, OBYEK WISATA, HARGA --}}
+                                <td class="col-left">
+                                    <div class="subpaket-title">PAKET {{ strtoupper($proposal->nama_sub_paket) }}</div>
+                                    <div style="text-align: center;">
+                                        <span class="section-badge">OBYEK WISATA :</span>
+                                    </div>
+
+                                    <ol class="item-list">
+                                        @foreach ($proposal->proposalDestinasi as $pDest)
+                                            <li>{{ $pDest->destinasi->nama_destinasi ?? '-' }}</li>
+                                        @endforeach
+                                    </ol>
+
+                                    <div class="harga-box">
+                                        <span class="harga-label">HARGA</span> :
+                                        Rp.{{ number_format($proposal->harga_akhir_per_pax, 0, ',', '.') }}
+                                    </div>
+                                </td>
+
+                                {{-- KOLOM KANAN: FASILITAS --}}
+                                <td class="col-right">
+                                    <div style="height: 21px;"></div>
+                                    <div style="text-align: center;">
+                                        <span class="section-badge">FASILITAS :</span>
+                                    </div>
+
+                                    <ol class="item-list">
+                                        @foreach ($fasilitasList as $fasItem)
+                                            <li>{{ $fasItem }}</li>
+                                        @endforeach
+                                    </ol>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                @endforeach
+
+                {{-- CATATAN KAKI NB --}}
+                <div class="nb-footer">
+                    <table class="nb-table">
+                        <tr>
+                            <td style="width: 35px;">NB</td>
+                            <td style="width: 12px;">:</td>
+                            <td>
+                                Apabila ada kenaikan BBM / Tiket Obyek,<br>
+                                kita musyawarahkan secara mufakat
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
         </div>
-    </div>
-
-    <!-- RINGKASAN HARGA -->
-    <div class="price-container">
-        <div style="font-size: 10px; color: #64748B;">Harga Penawaran Final / Pax untuk {{ $proposal->jumlah_peserta }}
-            Pax:</div>
-        <div class="price-amount">
-            Rp {{ number_format($proposal->harga_akhir_per_pax, 0, ',', '.') }}
-        </div>
-    </div>
-
-    <!-- TANDA TANGAN -->
-    <div class="signature-wrapper">
-        <table style="width: 100%;">
-            <tr>
-                <td style="width: 60%;"></td>
-                <td style="width: 40%; text-align: center;">
-                    <div style="font-size: 10px; color: #64748B;">
-                        Pemalang, {{ \Carbon\Carbon::now()->translatedFormat('d F Y') }}
-                    </div>
-                    <div style="font-size: 10px; font-weight: bold; color: #0F172A; margin-top: 2px;">
-                        Arie Mitra Tour & Travel
-                    </div>
-                    <div style="height: 60px;"></div>
-                    <div style="font-size: 10px; font-weight: bold; text-decoration: underline;">
-                        {{ $proposal->user->nama ?? 'Arie Mitra Management' }}
-                    </div>
-                    <div style="font-size: 10px; color: #64748B;">Tour Planner & Operation Manager</div>
-                </td>
-            </tr>
-        </table>
-    </div>
-
+    @endforeach
 </body>
 
 </html>

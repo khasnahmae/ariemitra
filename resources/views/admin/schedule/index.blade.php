@@ -120,7 +120,17 @@
                             <td id="detailTanggal" class="fw-bold"></td>
                         </tr>
                         <tr>
-                            <td class="text-muted fw-bold">Total Biaya</td>
+                            <td class="text-muted fw-bold">Alamat Penjemputan</td>
+                            <td>:</td>
+                            <td id="detailAlamat" class="fw-bold"></td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted fw-bold">Jam Penjemputan</td>
+                            <td>:</td>
+                            <td id="detailJam" class="fw-bold"></td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted fw-bold">Total Tagihan</td>
                             <td>:</td>
                             <td id="detailBiaya" class="text-success fw-bold"></td>
                         </tr>
@@ -135,6 +145,22 @@
                             <td id="detailStatus"></td>
                         </tr>
                     </table>
+                </div>
+                <div id="detailRundownWrapper" class="mt-3 d-none">
+                    <h6 class="fw-bold text-dark border-top pt-3 mb-2">
+                        <i class="fas fa-list-ol me-1 text-primary"></i> Rundown Perjalanan
+                    </h6>
+                    <div class="table-responsive" style="max-height: 220px; overflow-y: auto;">
+                        <table class="table table-sm table-bordered mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th width="35%">JAM</th>
+                                    <th>KEGIATAN</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detailRundownBody"></tbody>
+                        </table>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
@@ -189,6 +215,8 @@
                             month: 'long',
                             day: 'numeric'
                         });
+                    document.getElementById('detailAlamat').innerText = props.alamat;
+                    document.getElementById('detailJam').innerText = props.jam;
                     document.getElementById('detailBiaya').innerText = props.biaya;
                     document.getElementById('detailSisa').innerText = props.sisa;
 
@@ -199,6 +227,23 @@
 
                     let modal = new bootstrap.Modal(document.getElementById('modalDetailEvent'));
                     modal.show();
+
+                    let rundownWrapper = document.getElementById('detailRundownWrapper');
+                    let rundownBody = document.getElementById('detailRundownBody');
+                    rundownBody.innerHTML = '';
+
+                    if (props.rundown && props.rundown.length > 0) {
+                        props.rundown.forEach(item => {
+                            rundownBody.innerHTML += `
+                                <tr>
+                                    <td class="fw-bold small">${item.jam || '-'}</td>
+                                    <td class="small">${item.kegiatan || '-'}</td>
+                                </tr>`;
+                        });
+                        rundownWrapper.classList.remove('d-none');
+                    } else {
+                        rundownWrapper.classList.add('d-none');
+                    }
                 }
             });
 

@@ -80,24 +80,20 @@ Route::middleware(['auth'])->prefix('admin')->as('admin.')->group(function () {
         ->parameters(['paket-wisata' => 'paket_wisata'])
         ->scoped(['paket_wisata' => 'uuid']);
     Route::resource('galeri', GaleriController::class)->scoped(['galeri' => 'uuid']);
-
     // Management Proposal
     Route::prefix('proposal')->as('proposal.')->group(function () {
         Route::get('/', [ProposalController::class, 'index'])->name('index');
         Route::get('/create', [ProposalController::class, 'create'])->name('create');
         Route::post('/', [ProposalController::class, 'store'])->name('store');
+        Route::get('/export-pdf', [ProposalController::class, 'exportPdf'])->name('export-pdf');
+        Route::post('/kalkulasi-ajax', [ProposalController::class, 'hitungSimulasi'])->name('kalkulasi.ajax');
         Route::get('/{proposal:uuid}', [ProposalController::class, 'show'])->name('show');
         Route::get('/{proposal:uuid}/edit', [ProposalController::class, 'edit'])->name('edit');
         Route::put('/{proposal:uuid}', [ProposalController::class, 'update'])->name('update');
         Route::delete('/{proposal:uuid}', [ProposalController::class, 'destroy'])->name('destroy');
-        Route::post('/kalkulasi-ajax', [ProposalController::class, 'hitungSimulasi'])->name('kalkulasi.ajax');
-        Route::get('/{proposal:uuid}/export-pdf', [ProposalController::class, 'exportPdf'])->name('export-pdf');
     });
-
-    // Kelola Pemesanan & Invoice
     // Kelola Pemesanan & Invoice
     Route::get('/booking', [BookingAdminController::class, 'index'])->name('booking.index');
-    Route::get('/booking/{uuid}/cetak-invoice', [BookingAdminController::class, 'cetakInvoice'])->name('booking.cetak-invoice');
 
     // PERBAIKAN: Ubah name menjadi 'booking.cetak-bukti-sewa' (tanpa 'admin.' di depannya)
     Route::get('/booking/{uuid}/cetak-bukti-sewa', [BookingAdminController::class, 'cetakBuktiSewa'])->name('booking.cetak-bukti-sewa');
@@ -109,5 +105,6 @@ Route::middleware(['auth'])->prefix('admin')->as('admin.')->group(function () {
     Route::middleware(['role:owner'])->group(function () {
         Route::resource('user', UserController::class)->scoped(['user' => 'uuid']);
         Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+        Route::get('/laporan/cetak', [LaporanController::class, 'cetak'])->name('laporan.cetak');
     });
 });

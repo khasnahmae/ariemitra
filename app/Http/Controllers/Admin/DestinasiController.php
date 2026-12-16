@@ -19,7 +19,7 @@ class DestinasiController extends Controller
                 ->orWhere('lokasi', 'like', "%{$search}%");
         }
 
-        $destinasiList = $query->latest()->paginate(10);
+        $destinasiList = $query->latest()->get();
 
         return view('admin.destinasi.index', compact('destinasiList'));
     }

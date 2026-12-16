@@ -8,18 +8,16 @@ use Illuminate\Http\Request;
 
 class RuteTolController extends Controller
 {
-
     public function index(Request $request)
     {
         $query = RuteTol::query();
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where('nama_rute', 'like', "%{$search}%")
-                ->orWhere('golongan', 'like', "%{$search}%");
+            $query->where('nama_rute', 'like', "%{$search}%");
         }
 
-        $ruteTolList = $query->latest()->paginate(10);
+        $ruteTolList = $query->latest()->get();
 
         return view('admin.rute-tol.index', compact('ruteTolList'));
     }
@@ -38,8 +36,10 @@ class RuteTolController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nama_rute'   => 'required|unique|string|max:150',
+            'nama_rute'   => 'required|string|max:150|unique:rute_tol,nama_rute',
             'tarif_total' => 'required|numeric|min:0',
+        ], [
+            'nama_rute.unique' => 'Nama rute tol ini sudah terdaftar.',
         ]);
 
         RuteTol::create($validated);
@@ -62,8 +62,10 @@ class RuteTolController extends Controller
     public function update(Request $request, RuteTol $ruteTol)
     {
         $validated = $request->validate([
-            'nama_rute'   => 'required|unique|string|max:150',
+            'nama_rute'   => 'required|string|max:150|unique:rute_tol,nama_rute,' . $ruteTol->id,
             'tarif_total' => 'required|numeric|min:0',
+        ], [
+            'nama_rute.unique' => 'Nama rute tol ini sudah terdaftar.',
         ]);
 
         $ruteTol->update($validated);

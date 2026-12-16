@@ -3,7 +3,7 @@
 @section('content')
     <div class="container py-3">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h4 class="card-title mb-0">Edit Data Armada</h4>
+            <h4 class="card-title mb-0">Edit Data Tarif Armada</h4>
             <a href="{{ route('admin.armada.index') }}" class="btn btn-outline-secondary btn-round">
                 <i class="fas fa-arrow-left me-1"></i> Kembali
             </a>
@@ -26,11 +26,16 @@
             <div class="container-fluid">
                 <div class="col">
                     <div class="form-group mb-3">
-                        <label for="jenis_armada" class="fw-bold">Jenis / Nama Armada <span
-                                class="text-danger">*</span></label>
+                        <label for="jenis_armada" class="fw-bold">Jenis Armada <span class="text-danger">*</span></label>
                         <input type="text" name="jenis_armada" class="form-control" id="jenis_armada"
                             value="{{ old('jenis_armada', $armada->jenis_armada) }}"
-                            placeholder="Contoh: Big Bus HDD / Medium Bus" required>
+                            placeholder="Contoh: Big Bus / Medium Bus" required>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="nama_po" class="fw-bold">Nama PO Bus <span class="text-danger">*</span></label>
+                        <input type="text" name="nama_po" class="form-control" id="nama_po"
+                            value="{{ old('nama_po', $armada->nama_po) }}" placeholder="Contoh: PO Pangeran" required>
                     </div>
 
                     <div class="form-group mb-3">
@@ -38,6 +43,13 @@
                                 class="text-danger">*</span></label>
                         <input type="number" name="kapasitas" class="form-control" id="kapasitas" min="1"
                             value="{{ old('kapasitas', $armada->kapasitas) }}" placeholder="Contoh: 50" required>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="rute_tujuan" class="fw-bold">Rute Tujuan <span class="text-danger">*</span></label>
+                        <input type="text" name="rute_tujuan" class="form-control" id="rute_tujuan"
+                            value="{{ old('rute_tujuan', $armada->rute_tujuan) }}" placeholder="Contoh: Luar Kota (Dekat)"
+                            required>
                     </div>
 
                     <div class="form-group mb-3">
@@ -54,10 +66,10 @@
                     </div>
 
                     <div class="form-group mb-3">
-                        <label for="harga_sewa" class="fw-bold">Harga Sewa (Rp/Hari) <span
+                        <label for="harga_sewa" class="fw-bold">Tarif Sewa 1 Hari (Rp) <span
                                 class="text-danger">*</span></label>
                         <input type="number" name="harga_sewa" class="form-control" id="harga_sewa" min="0"
-                            value="{{ old('harga_sewa', (int) $armada->harga_sewa) }}" placeholder="Contoh: 3500000"
+                            value="{{ old('harga_sewa', (int) $armada->harga_sewa) }}" placeholder="Contoh: 4000000"
                             required>
                     </div>
                 </div>

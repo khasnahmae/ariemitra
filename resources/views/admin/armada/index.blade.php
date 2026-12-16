@@ -32,15 +32,19 @@
                                 <thead>
                                     <tr>
                                         <th>Jenis Armada</th>
+                                        <th>Nama PO</th>
+                                        <th>Rute Tujuan</th>
                                         <th>Kapasitas</th>
                                         <th>Harga Sewa / Hari</th>
-                                        <th class="text-end" style="width: 120px;">Aksi</th>
+                                        <th class="text-end">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @foreach ($armadaList as $index => $armada)
                                         <tr>
                                             <td class="fw-bold">{{ $armada->jenis_armada }}</td>
+                                            <td class="fw-bold">{{ $armada->nama_po }}</td>
+                                            <td class="fw-bold">{{ $armada->rute_tujuan }}</td>
                                             <td><span class="badge badge-info">{{ $armada->kapasitas }} Seat</span></td>
                                             <td class="text-success fw-bold">Rp
                                                 {{ number_format($armada->harga_sewa, 0, ',', '.') }}</td>

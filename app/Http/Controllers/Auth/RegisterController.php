@@ -18,20 +18,22 @@ class RegisterController extends Controller
     public function register(Request $request)
     {
         $request->validate([
-            'nama' => 'required|string|max:100',
-            'email' => 'required|string|email|max:100|unique:users',
+            'nama'     => 'required|string|max:100',
+            'email'    => 'required|string|email|max:100|unique:users',
             'password' => 'required|string|min:6|confirmed',
         ]);
 
         $user = User::create([
-            'nama' => $request->nama,
-            'email' => $request->email,
+            'nama'     => $request->nama,
+            'email'    => $request->email,
             'password' => Hash::make($request->password),
-            'role' => 'client',
+            'role'     => 'client',
         ]);
 
         Auth::login($user);
+        $request->session()->regenerate();
 
-        return redirect()->route('client.dashboard')->with('success', 'Registrasi berhasil! Selamat datang.');
+        return redirect()->intended(route('client.paket.index'))
+            ->with('success', 'Registrasi berhasil! Selamat datang, ' . $user->nama . '.');
     }
 }

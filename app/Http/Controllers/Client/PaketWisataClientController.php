@@ -11,20 +11,74 @@ class PaketWisataClientController extends Controller
     public function index(Request $request)
     {
         $query = Proposal::where('status', 'publish')
-            ->with(['PaketWisata', 'proposalDestinasi.destinasi']);
+            ->with(['PaketWisata', 'proposalDestinasi.destinasi'])
+            ->withCount('bookings');
 
         if ($request->filled('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('nama_sub_paket', 'like', "%{$request->search}%")
-                    ->orWhereHas('PaketWisata', function ($p) use ($request) {
-                        $p->where('nama_paket', 'like', "%{$request->search}%");
+            $keyword = trim($request->search);
+            $lowerKeyword = strtolower($keyword);
+
+            // Deteksi pola durasi hari (misal: "2 hari", "3h", "1 day", atau angka 1-14)
+            $durasiHari = null;
+            if (preg_match('/^(\d{1,2})\s*(hari|h|day|days)?$/i', $lowerKeyword, $matchDurasi)) {
+                $durasiHari = (int) $matchDurasi[1];
+            }
+
+            // Deteksi pola harga (misal: "350000", "350.000", "350rb", "350k", "1jt", "1.5jt")
+            $nominalHarga = null;
+            $cleanPriceStr = str_replace(['rp', ' ', ','], ['', '', '.'], $lowerKeyword);
+            if (preg_match('/^(\d+(?:\.\d+)?)\s*(rb|ribu|k)$/i', $cleanPriceStr, $matchRb)) {
+                $nominalHarga = (float) $matchRb[1] * 1000;
+            } elseif (preg_match('/^(\d+(?:\.\d+)?)\s*(jt|juta|m)$/i', $cleanPriceStr, $matchJt)) {
+                $nominalHarga = (float) $matchJt[1] * 1000000;
+            } else {
+                $digitsOnly = preg_replace('/[^0-9]/', '', $keyword);
+                if ($digitsOnly !== '' && strlen($digitsOnly) >= 4) {
+                    $nominalHarga = (float) $digitsOnly;
+                }
+            }
+
+            $query->where(function ($q) use ($keyword, $durasiHari, $nominalHarga) {
+                // 1. Cari berdasarkan Nama Sub Paket & Nama Paket Wisata
+                $q->where('nama_sub_paket', 'like', "%{$keyword}%")
+                    ->orWhereHas('PaketWisata', function ($p) use ($keyword) {
+                        $p->where('nama_paket', 'like', "%{$keyword}%");
+                    })
+                    // 2. Cari berdasarkan Nama Destinasi atau Lokasi
+                    ->orWhereHas('proposalDestinasi.destinasi', function ($d) use ($keyword) {
+                        $d->where('nama_destinasi', 'like', "%{$keyword}%")
+                            ->orWhere('lokasi', 'like', "%{$keyword}%");
                     });
+
+                // 3. Cari berdasarkan Durasi Hari
+                if (!is_null($durasiHari)) {
+                    $q->orWhere('jumlah_hari', $durasiHari);
+                }
+
+                // 4. Cari berdasarkan Harga (cocok persis / kisaran budget <= nominal yang dicari)
+                if (!is_null($nominalHarga) && $nominalHarga > 0) {
+                    $q->orWhere('harga_akhir_per_pax', '<=', $nominalHarga);
+                }
             });
         }
 
-        $proposalList = $query->latest()->paginate(9);
+        // Urutkan dari yang paling sering dipesan (populer), lalu terbaru
+        $proposalList = $query
+            ->orderByDesc('bookings_count')
+            ->latest()
+            ->paginate(9)
+            ->withQueryString();
 
-        return view('client.paket.index', compact('proposalList'));
+        // Hitung ambang batas populer (top 3 paket dengan minimal 1 pesanan)
+        $topPopularIds = Proposal::where('status', 'publish')
+            ->withCount('bookings')
+            ->having('bookings_count', '>', 0)
+            ->orderByDesc('bookings_count')
+            ->limit(3)
+            ->pluck('id')
+            ->toArray();
+
+        return view('client.paket.index', compact('proposalList', 'topPopularIds'));
     }
 
     public function show($uuid)
@@ -37,6 +91,7 @@ class PaketWisataClientController extends Controller
                 'proposalArmada.armada',
                 'proposalBiayaKomponen'
             ])
+            ->withCount('bookings')
             ->firstOrFail();
 
         return view('client.paket.show', compact('paket'));

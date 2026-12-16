@@ -10,16 +10,19 @@
             </li>
             <li class="separator"><i class="fas fa-chevron-right text-muted" style="font-size: 12px;"></i></li>
             <li class="nav-item">
-                <span style="font-size: 14px;">Proposal</span>
+                <span style="font-size: 14px;">Katalog Paket
             </li>
         </ul>
         <div class="d-flex align-items-left align-items-md-center flex-column flex-md-row pt-2 pb-4">
             <div>
-                <h3 class="fw-bold mb-1">Kelola Proposal Paket Wisata</h3>
+                <h3 class="fw-bold mb-1">Katalog Paket Wisata</h3>
             </div>
-            <div class="ms-md-auto py-2 py-md-0">
+            <div class="ms-md-auto py-2 py-md-0 d-flex gap-2">
+                <a href="{{ route('admin.proposal.export-pdf') }}" class="btn btn-danger btn-round">
+                    <i class="fas fa-file-pdf me-1"></i> Unduh PDF Katalog
+                </a>
                 <a href="{{ route('admin.proposal.create') }}" class="btn btn-secondary btn-round">
-                    <i class="fa fa-plus me-1"></i> Buat Proposal Baru
+                    <i class="fa fa-plus me-1"></i> Buat Katalog Baru
                 </a>
             </div>
         </div>
@@ -63,10 +66,6 @@
                                                     <a href="{{ route('admin.proposal.edit', $p->uuid) }}"
                                                         class="btn btn-link btn-warning btn-lg p-1" title="Edit Proposal">
                                                         <i class="fa fa-edit"></i>
-                                                    </a>
-                                                    <a href="{{ route('admin.proposal.export-pdf', $p->uuid) }}"
-                                                        class="btn btn-link btn-info btn-lg p-1" title="Cetak PDF">
-                                                        <i class="fa fa-file-pdf"></i>
                                                     </a>
                                                     <form action="{{ route('admin.proposal.destroy', $p->uuid) }}"
                                                         method="POST" class="d-inline">

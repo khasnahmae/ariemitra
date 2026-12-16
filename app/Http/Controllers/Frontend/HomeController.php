@@ -13,7 +13,7 @@ class HomeController extends Controller
     {
         $paketPopuler = Proposal::with(['PaketWisata', 'proposalDestinasi.destinasi'])
             ->where('status', 'publish')
-            ->latest()
+            ->oldest()
             ->take(6)
             ->get();
 
@@ -24,7 +24,14 @@ class HomeController extends Controller
 
         $galeriTerbaru = Galeri::latest()->take(6)->get();
 
-        return view('frontend.home', compact('paketPopuler', 'galeriTerbaru', 'testimonials'));
+        // Daftar pilihan durasi hari yang tersedia
+        $durasiList = Proposal::where('status', 'publish')
+            ->select('jumlah_hari')
+            ->distinct()
+            ->orderBy('jumlah_hari', 'asc')
+            ->pluck('jumlah_hari');
+
+        return view('frontend.home', compact('paketPopuler', 'galeriTerbaru', 'testimonials', 'durasiList'));
     }
 
     public function profil()

@@ -8,19 +8,17 @@ use Illuminate\Support\Facades\Auth;
 
 class LoginController extends Controller
 {
-
     public function showLoginForm()
     {
         if (Auth::check()) {
-            return redirect()->route('admin.dashboard');
+            return Auth::user()->role === 'client'
+                ? redirect()->route('client.paket.index')
+                : redirect()->route('admin.dashboard');
         }
 
         return view('auth.login');
     }
 
-    /**
-     * Memproses verifikasi kredensial login admin/staff.
-     */
     public function login(Request $request)
     {
         $credentials = $request->validate([
@@ -37,7 +35,11 @@ class LoginController extends Controller
         if (Auth::attempt($credentials, $remember)) {
             $request->session()->regenerate();
 
-            return redirect()->intended(route('admin.dashboard'))
+            $defaultRedirect = Auth::user()->role === 'client'
+                ? route('client.paket.index')
+                : route('admin.dashboard');
+
+            return redirect()->intended($defaultRedirect)
                 ->with('success', 'Selamat datang kembali, ' . Auth::user()->nama . '!');
         }
 
@@ -46,9 +48,6 @@ class LoginController extends Controller
         ])->onlyInput('email');
     }
 
-    /**
-     * Memproses kelua/logout dari sistem admin.
-     */
     public function logout(Request $request)
     {
         Auth::logout();

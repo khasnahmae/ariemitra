@@ -65,7 +65,7 @@
                 </div>
                 <div class="ms-md-auto mt-3 mt-md-0">
                     <a href="{{ route('admin.proposal.create') }}" class="btn btn-primary btn-round px-3 shadow-sm">
-                        <i class="fa fa-plus me-1"></i> Buat Proposal Baru
+                        <i class="fa fa-plus me-1"></i> Buat Katalog Baru
                     </a>
                 </div>
             </div>
@@ -78,7 +78,7 @@
                         <div class="card-body p-3">
                             <div class="d-flex align-items-center">
                                 <div class="overflow-hidden">
-                                    <span class="text-muted fw-semibold small d-block mb-1">Omset Approved</span>
+                                    <span class="text-muted fw-semibold small d-block mb-1">Estimasi Omset</span>
                                     <h4 class="fw-bold text-success mb-0 text-truncate">
                                         Rp {{ number_format($totalEstimasiOmset ?? 0, 0, ',', '.') }}
                                     </h4>
@@ -94,7 +94,7 @@
                         <div class="card-body p-3">
                             <div class="d-flex align-items-center">
                                 <div>
-                                    <span class="text-muted fw-semibold small d-block mb-1">Total Proposal</span>
+                                    <span class="text-muted fw-semibold small d-block mb-1">Total Katalog</span>
                                     <h4 class="fw-bold text-dark mb-0">{{ $totalProposal ?? 0 }}</h4>
                                 </div>
                             </div>
@@ -148,7 +148,7 @@
                                     <div class="icon-wrapper bg-primary-subtle text-primary mx-auto mb-2">
                                         <i class="fas fa-calculator"></i>
                                     </div>
-                                    <span class="fw-semibold small text-dark">Buat Proposal</span>
+                                    <span class="fw-semibold small text-dark">Buat Katalog</span>
                                 </a>
                             </div>
                             <div class="col-6 col-md-4 col-lg-2">
@@ -184,7 +184,7 @@
                                     <div class="icon-wrapper bg-secondary-subtle text-secondary mx-auto mb-2">
                                         <i class="fas fa-box"></i>
                                     </div>
-                                    <span class="fw-semibold small text-dark">Paket Wisata</span>
+                                    <span class="fw-semibold small text-dark">Kategori</span>
                                 </a>
                             </div>
                             <div class="col-6 col-md-4 col-lg-2">
@@ -207,7 +207,7 @@
                     <div class="card card-round shadow-sm">
                         <div class="card-header bg-transparent py-3 d-flex align-items-center justify-content-between">
                             <h6 class="card-title fw-bold mb-0 text-dark">
-                                <i class="fas fa-clock-rotate-left text-primary me-2"></i>Proposal Terbaru
+                                <i class="fas fa-clock-rotate-left text-primary me-2"></i>Katalog Terbaru
                             </h6>
                             <a href="{{ route('admin.proposal.index') }}"
                                 class="btn btn-outline-primary btn-sm btn-round px-3">
@@ -259,18 +259,10 @@
                                                     {{ number_format($proposal->harga_akhir_per_pax * $proposal->jumlah_peserta, 0, ',', '.') }}
                                                 </td>
                                                 <td class="text-center">
-                                                    @if ($proposal->status === 'approved')
-                                                        <span
-                                                            class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1">Approved</span>
-                                                    @elseif($proposal->status === 'sent')
-                                                        <span
-                                                            class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-3 py-1">Sent</span>
-                                                    @elseif($proposal->status === 'rejected')
-                                                        <span
-                                                            class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3 py-1">Rejected</span>
+                                                    @if ($proposal->status == 'publish')
+                                                        <span class="badge badge-success">Publish</span>
                                                     @else
-                                                        <span
-                                                            class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-3 py-1">Draft</span>
+                                                        <span class="badge badge-count">Draft</span>
                                                     @endif
                                                 </td>
                                                 <td class="text-end">
@@ -415,16 +407,42 @@
                                                 </td>
                                                 <td>
                                                     @if ($b->status == 'pending')
-                                                        <span class="badge bg-warning text-dark">Menunggu Invoice</span>
-                                                    @elseif($b->status == 'sent')
-                                                        <span class="badge bg-info">Invoice Terbit</span>
+                                                        <span class="badge bg-warning text-dark">Pending</span>
+                                                    @elseif($b->status == 'pending_verification')
+                                                        <span class="badge bg-info">Menunggu Verifikasi Admin</span>
                                                     @elseif($b->status == 'booked')
-                                                        <span class="badge bg-success">Booked</span>
+                                                        <span class="badge bg-success">Booked (DP Diterima)</span>
                                                     @elseif($b->status == 'lunas')
                                                         <span class="badge bg-primary">Lunas</span>
+                                                    @elseif($b->status == 'rejected')
+                                                        <span class="badge bg-danger">Ditolak / Kedaluwarsa</span>
+                                                    @elseif($b->status == 'cancelled')
+                                                        <span class="badge bg-secondary">Dibatalkan</span>
                                                     @else
                                                         <span class="badge bg-danger">Batal</span>
                                                     @endif
+                                                    @php
+                                                        $tglBerangkat = \Carbon\Carbon::parse(
+                                                            $b->tanggal_keberangkatan,
+                                                        );
+                                                        $sisaHari = \Carbon\Carbon::today()->diffInDays(
+                                                            $tglBerangkat,
+                                                            false,
+                                                        );
+                                                    @endphp
+
+                                                    <!-- Warning Pelunasan H-7 s/d H-3 -->
+                                                    @if ($b->status == 'booked' && $b->sisa_pembayaran > 0 && $sisaHari <= 7 && $sisaHari >= 3)
+                                                        <div class="alert alert-warning py-2 mb-2 small mt-2">
+                                                            <i class="fa fa-exclamation-triangle me-1"></i>
+                                                            <strong>Pengingat Pelunasan:</strong> Tanggal keberangkatan
+                                                            tinggal
+                                                            {{ $sisaHari }} hari lagi. Harap lakukan pelunasan maksimal
+                                                            H-3
+                                                            sebelum pesanan otomatis dibatalkan sistem.
+                                                        </div>
+                                                    @endif
+
                                                 </td>
                                             </tr>
                                         @empty

@@ -15,7 +15,7 @@
         </ul>
         <div class="d-flex align-items-left align-items-md-center flex-column flex-md-row pt-2 pb-4">
             <div>
-                <h3 class="fw-bold mb-1">Kelola Daftar User & Staff</h3>
+                <h3 class="fw-bold mb-1">Daftar User</h3>
             </div>
             <div class="ms-md-auto py-2 py-md-0">
                 <a href="{{ route('admin.user.create') }}" class="btn btn-secondary btn-round">
@@ -57,22 +57,25 @@
                                             </td>
                                             <td class="text-end">
                                                 <div class="form-button-action justify-content-end">
-                                                    <a href="{{ route('admin.user.edit', $item->uuid) }}"
-                                                        class="btn btn-link btn-warning btn-lg p-1"
-                                                        title="Edit Data / Password">
-                                                        <i class="fa fa-edit"></i>
-                                                    </a>
-                                                    @if (auth()->id() !== $item->id)
-                                                        <form action="{{ route('admin.user.destroy', $item->uuid) }}"
-                                                            method="POST" class="d-inline">
-                                                            @csrf
-                                                            @method('DELETE')
-                                                            <button type="submit"
-                                                                class="btn btn-link btn-danger btn-lg p-1 delete-button"
-                                                                title="Hapus User">
-                                                                <i class="fa fa-times"></i>
-                                                            </button>
-                                                        </form>
+                                                    @if ($item->role !== 'client')
+                                                        <a href="{{ route('admin.user.edit', $item->uuid) }}"
+                                                            class="btn btn-link btn-warning btn-lg p-1"
+                                                            title="Edit Data / Password">
+                                                            <i class="fa fa-edit"></i>
+                                                        </a>
+                                                        @if (auth()->id() !== $item->id)
+                                                            <form action="{{ route('admin.user.destroy', $item->uuid) }}"
+                                                                method="POST" class="d-inline">
+                                                                @csrf
+                                                                @method('DELETE')
+                                                                <button type="submit"
+                                                                    class="btn btn-link btn-danger btn-lg p-1 delete-button"
+                                                                    title="Hapus User">
+                                                                    <i class="fa fa-times"></i>
+                                                                </button>
+                                                            </form>
+                                                        @endif
+                                                    @else
                                                     @endif
                                                 </div>
                                             </td>

@@ -10,19 +10,41 @@
                     <div class="search-wrap-1 ftco-animate">
                         <form action="{{ route('frontend.paket.index') }}" method="GET" class="search-property-1">
                             <div class="row no-gutters">
-                                <div class="col-lg d-flex">
+                                <div class="col-lg-4 d-flex">
                                     <div class="form-group p-4 border-0">
-                                        <label for="search">Nama Paket Wisata</label>
+                                        <label for="search">Nama Paket / Destinasi</label>
                                         <div class="form-field">
                                             <div class="icon"><span class="fa fa-search"></span></div>
                                             <input type="text" name="search" id="search" class="form-control"
-                                                value="{{ request('search') }}" placeholder="Cari nama/sub paket...">
+                                                value="{{ request('search') }}" placeholder="Cari paket atau destinasi...">
                                         </div>
                                     </div>
                                 </div>
-                                <div class="col-lg d-flex">
+                                <div class="col-lg-3 d-flex">
                                     <div class="form-group p-4">
-                                        <label for="max_price">Batas Harga Maksimal</label>
+                                        <label for="durasi">Durasi Perjalanan</label>
+                                        <div class="form-field">
+                                            <div class="select-wrap">
+                                                <div class="icon"><span class="fa fa-clock-o"></span></div>
+                                                <select name="durasi" id="durasi" class="form-control">
+                                                    <option value="">Semua Durasi</option>
+                                                    @if (isset($durasiList))
+                                                        @foreach ($durasiList as $hari)
+                                                            <option value="{{ $hari }}"
+                                                                {{ request('durasi') == $hari ? 'selected' : '' }}>
+                                                                {{ $hari }} Hari
+                                                                {{ $hari > 1 ? $hari - 1 . ' Malam' : '(1 Day)' }}
+                                                            </option>
+                                                        @endforeach
+                                                    @endif
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-3 d-flex">
+                                    <div class="form-group p-4">
+                                        <label for="max_price">Anggaran Maksimal</label>
                                         <div class="form-field">
                                             <div class="icon"><span class="fa fa-tag"></span></div>
                                             <input type="number" name="max_price" id="max_price" class="form-control"
@@ -30,12 +52,12 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="col-lg d-flex">
+                                <div class="col-lg-2 d-flex">
                                     <div class="form-group d-flex w-100 border-0">
                                         <div class="form-field w-100 align-items-center d-flex gap-2">
-                                            <input type="submit" value="Filter Paket"
+                                            <input type="submit" value="Filter"
                                                 class="align-self-stretch form-control btn btn-primary">
-                                            @if (request('search') || request('max_price'))
+                                            @if (request('search') || request('max_price') || request('durasi'))
                                                 <a href="{{ route('frontend.paket.index') }}"
                                                     class="btn btn-secondary align-self-stretch d-flex align-items-center justify-content-center px-3"
                                                     title="Reset Filter">
@@ -60,15 +82,15 @@
                 <div class="row">
                     @foreach ($paketList as $paket)
                         @php
-                            // Logika Mengambil Gambar dari Destinasi Pertama
-                            $firstDestinasi = $paket->proposalDestinasi->first()?->destinasi;
-                            if ($firstDestinasi && $firstDestinasi->foto) {
-                                $paketImg = \Illuminate\Support\Str::startsWith($firstDestinasi->foto, [
+                            // Mengambil gambar dari destinasi urutan terakhir (kebalikan dari first)
+                            $lastDestinasi = $paket->proposalDestinasi->last()?->destinasi;
+                            if ($lastDestinasi && $lastDestinasi->foto) {
+                                $paketImg = \Illuminate\Support\Str::startsWith($lastDestinasi->foto, [
                                     'http://',
                                     'https://',
                                 ])
-                                    ? $firstDestinasi->foto
-                                    : asset('storage/' . $firstDestinasi->foto);
+                                    ? $lastDestinasi->foto
+                                    : asset('storage/' . $lastDestinasi->foto);
                             } else {
                                 $paketImg = asset('frontend/images/destination-1.jpg');
                             }
@@ -88,7 +110,7 @@
                                     </span>
                                     <h3>
                                         <a href="{{ route('frontend.paket.show', $paket->uuid) }}">
-                                            {{ $paket->PaketWisata->nama_paket ?? 'Paket Wisata' }} - Sub
+                                            {{ $paket->PaketWisata->nama_paket ?? 'Paket Wisata' }} -
                                             {{ $paket->nama_sub_paket }}
                                         </a>
                                     </h3>

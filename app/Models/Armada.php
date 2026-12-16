@@ -15,7 +15,9 @@ class Armada extends Model
     protected $fillable = [
         'uuid',
         'jenis_armada',
+        'nama_po',
         'kapasitas',
+        'rute_tujuan',
         'is_include_solar',
         'harga_sewa',
     ];

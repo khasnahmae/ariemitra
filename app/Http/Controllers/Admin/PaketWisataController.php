@@ -19,7 +19,7 @@ class PaketWisataController extends Controller
             });
         }
 
-        $paketList = $query->orderBy('nomor_paket', 'asc')->paginate(10);
+        $paketList = $query->orderByRaw('CAST(nomor_paket AS UNSIGNED) ASC')->get();
 
         return view('admin.paket-wisata.index', compact('paketList'));
     }

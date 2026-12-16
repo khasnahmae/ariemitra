@@ -15,8 +15,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Paksa HTTPS di Vercel/Production agar tidak kena Mixed Content
-        if (config('app.env') === 'production' || env('APP_ENV') === 'production') {
-            URL::forceScheme('https');
-        }
+        // if (config('app.env') === 'production' || env('APP_ENV') === 'production') {
+        //     URL::forceScheme('https');
+        // }
     }
 }

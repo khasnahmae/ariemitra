@@ -70,9 +70,6 @@
                                 </tbody>
                             </table>
                         </div>
-                        <div class="mt-3">
-                            {{ $paketList->links() }}
-                        </div>
                     </div>
                 </div>
             </div>

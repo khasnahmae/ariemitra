@@ -14,10 +14,15 @@ class ArmadaController extends Controller
         $query = Armada::query();
 
         if ($request->filled('search')) {
-            $query->where('jenis_armada', 'like', "%{$request->search}%");
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('jenis_armada', 'like', "%{$search}%")
+                    ->orWhere('nama_po', 'like', "%{$search}%")
+                    ->orWhere('rute_tujuan', 'like', "%{$search}%");
+            });
         }
 
-        $armadaList = $query->latest()->paginate(10);
+        $armadaList = $query->latest()->get();
 
         return view('admin.armada.index', compact('armadaList'));
     }
@@ -31,25 +36,29 @@ class ArmadaController extends Controller
     {
         $validated = $request->validate([
             'jenis_armada'     => 'required|string|max:100',
-            'kapasitas'        => [
+            'nama_po'          => 'required|string|max:100',
+            'kapasitas'        => 'required|integer|min:1',
+            'rute_tujuan'      => [
                 'required',
-                'integer',
-                'min:1',
+                'string',
+                'max:150',
                 Rule::unique('armada')->where(function ($query) use ($request) {
                     return $query->where('jenis_armada', $request->jenis_armada)
-                        ->where('kapasitas', $request->kapasitas);
+                        ->where('nama_po', $request->nama_po)
+                        ->where('kapasitas', $request->kapasitas)
+                        ->where('rute_tujuan', $request->rute_tujuan);
                 }),
             ],
             'is_include_solar' => 'required|in:ya,tidak',
             'harga_sewa'       => 'required|numeric|min:0',
         ], [
-            'kapasitas.unique' => 'Kombinasi Jenis Armada "' . $request->jenis_armada . '" dengan kapasitas ' . $request->kapasitas . ' seat sudah ada di database.'
+            'rute_tujuan.unique' => 'Tarif untuk kombinasi Jenis Armada, PO, Kapasitas, dan Rute Tujuan tersebut sudah terdaftar.'
         ]);
 
         Armada::create($validated);
 
         return redirect()->route('admin.armada.index')
-            ->with('success', 'Data armada kendaraan berhasil ditambahkan!');
+            ->with('success', 'Data tarif armada berhasil ditambahkan!');
     }
 
     public function edit(Armada $armada)
@@ -61,25 +70,29 @@ class ArmadaController extends Controller
     {
         $validated = $request->validate([
             'jenis_armada'     => 'required|string|max:100',
-            'kapasitas'        => [
+            'nama_po'          => 'required|string|max:100',
+            'kapasitas'        => 'required|integer|min:1',
+            'rute_tujuan'      => [
                 'required',
-                'integer',
-                'min:1',
+                'string',
+                'max:150',
                 Rule::unique('armada')->where(function ($query) use ($request) {
                     return $query->where('jenis_armada', $request->jenis_armada)
-                        ->where('kapasitas', $request->kapasitas);
+                        ->where('nama_po', $request->nama_po)
+                        ->where('kapasitas', $request->kapasitas)
+                        ->where('rute_tujuan', $request->rute_tujuan);
                 })->ignore($armada->id),
             ],
             'is_include_solar' => 'required|in:ya,tidak',
             'harga_sewa'       => 'required|numeric|min:0',
         ], [
-            'kapasitas.unique' => 'Kombinasi Jenis Armada "' . $request->jenis_armada . '" dengan kapasitas ' . $request->kapasitas . ' seat sudah ada di database.'
+            'rute_tujuan.unique' => 'Tarif untuk kombinasi Jenis Armada, PO, Kapasitas, dan Rute Tujuan tersebut sudah terdaftar.'
         ]);
 
         $armada->update($validated);
 
         return redirect()->route('admin.armada.index')
-            ->with('success', 'Data armada berhasil diperbarui!');
+            ->with('success', 'Data tarif armada berhasil diperbarui!');
     }
 
     public function destroy(Armada $armada)

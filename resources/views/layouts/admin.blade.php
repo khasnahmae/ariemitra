@@ -68,7 +68,7 @@
                     <ul class="nav nav-secondary">
 
                         {{-- ================= MENU UNTUK ADMIN & OWNER ================= --}}
-                        @if (auth()->check() && in_array(auth()->user()->role, ['admin', 'owner']))
+                        @if (auth()->check() && auth()->user()->role === 'admin')
                             <li class="nav-item {{ request()->is('admin/dashboard*') ? 'active' : '' }}">
                                 <a href="{{ route('admin.dashboard') }}">
                                     <i class="fas fa-home"></i>
@@ -86,7 +86,6 @@
                                 <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
                                 <h4 class="text-section">MENU UTAMA</h4>
                             </li>
-
                             <!-- MENU BARU: KELOLA PEMESANAN / BOOKING CLIENT -->
                             <li class="nav-item {{ request()->is('admin/booking.*') ? 'active' : '' }}">
                                 <a href="{{ route('admin.booking.index') }}">
@@ -110,7 +109,7 @@
                             <li class="nav-item {{ request()->is('admin/proposal*') ? 'active' : '' }}">
                                 <a href="{{ route('admin.proposal.index') }}">
                                     <i class="far fa-file-alt"></i>
-                                    <p>Proposal</p>
+                                    <p>Katalog</p>
                                 </a>
                             </li>
 
@@ -121,9 +120,13 @@
                                     <p>Data Master</p>
                                     <span class="caret"></span>
                                 </a>
-                                <div class="collapse {{ request()->is('admin/destinasi*') || request()->is('admin/armada*') || request()->is('admin/rute-tol*') ? 'show' : '' }}"
+                                <div class="collapse {{ request()->is('admin/destinasi*') || request()->is('admin/armada*') || request()->is('admin/rute-tol*') || request()->is('admin/paket-wisata*') ? 'show' : '' }}"
                                     id="masterData">
                                     <ul class="nav nav-collapse">
+                                        <li class="{{ request()->is('admin/paket-wisata*') ? 'active' : '' }}">
+                                            <a href="{{ route('admin.paket-wisata.index') }}"><span
+                                                    class="sub-item">Kategori Paket</span></a>
+                                        </li>
                                         <li class="{{ request()->is('admin/destinasi*') ? 'active' : '' }}">
                                             <a href="{{ route('admin.destinasi.index') }}"><span
                                                     class="sub-item">Destinasi Wisata</span></a>
@@ -140,13 +143,6 @@
                                 </div>
                             </li>
 
-                            <li class="nav-item {{ request()->is('admin/paket-wisata*') ? 'active' : '' }}">
-                                <a href="{{ route('admin.paket-wisata.index') }}">
-                                    <i class="fas fa-archive"></i>
-                                    <p>Kategori Paket</p>
-                                </a>
-                            </li>
-
                             <li class="nav-item {{ request()->is('admin/galeri*') ? 'active' : '' }}">
                                 <a href="{{ route('admin.galeri.index') }}">
                                     <i class="fas fa-camera"></i>
@@ -160,33 +156,33 @@
                                     <p>Testimoni Client</p>
                                 </a>
                             </li>
+                        @endif
+                        {{-- KHUSUS OWNER --}}
+                        @if (auth()->check() && auth()->user()->role === 'owner')
+                            <!-- MENU BARU: LAPORAN -->
+                            <li class="nav-item {{ request()->is('admin/laporan*') ? 'active' : '' }}">
+                                <a href="{{ route('admin.laporan.index') }}">
+                                    <i class="fas fa-chart-line"></i>
+                                    <p>Kelola Laporan</p>
+                                </a>
+                            </li>
 
-                            {{-- KHUSUS OWNER --}}
-                            @if (auth()->user()->role === 'owner')
-                                <li class="nav-section">
-                                    <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
-                                    <h4 class="text-section">MENU OWNER</h4>
-                                </li>
-
-                                <!-- MENU BARU: LAPORAN -->
-                                <li class="nav-item {{ request()->is('admin/laporan*') ? 'active' : '' }}">
-                                    <a href="{{ route('admin.laporan.index') }}">
-                                        <i class="fas fa-chart-line"></i>
-                                        <p>Kelola Laporan</p>
-                                    </a>
-                                </li>
-
-                                <li class="nav-item {{ request()->is('admin/user*') ? 'active' : '' }}">
-                                    <a href="{{ route('admin.user.index') }}">
-                                        <i class="fas fa-user-cog"></i>
-                                        <p>Manajemen User</p>
-                                    </a>
-                                </li>
-                            @endif
+                            <li class="nav-item {{ request()->is('admin/user*') ? 'active' : '' }}">
+                                <a href="{{ route('admin.user.index') }}">
+                                    <i class="fas fa-user-cog"></i>
+                                    <p>Manajemen User</p>
+                                </a>
+                            </li>
                         @endif
 
                         {{-- ================= MENU KHUSUS CLIENT ================= --}}
                         @if (auth()->check() && auth()->user()->role === 'client')
+                            <li class="nav-item {{ request()->is('admin/dashboard*') ? 'active' : '' }}">
+                                <a href="{{ route('admin.dashboard') }}">
+                                    <i class="fas fa-home"></i>
+                                    <p>Dashboard</p>
+                                </a>
+                            </li>
                             <li class="nav-item {{ request()->is('client/paket-wisata*') ? 'active' : '' }}">
                                 <a href="{{ route('client.paket.index') }}">
                                     <i class="far fa-file-alt"></i>
@@ -329,8 +325,11 @@
     <script src="{{ asset('backend/assets/js/kaiadmin.min.js') }}"></script>
 
     <script>
-        $(document).ready(function() {
-            $("#basic-datatables").DataTable({});
+        // $(document).ready(function() {
+        //     $("#basic-datatables").DataTable({});
+        // });
+        $("#basic-datatables").DataTable({
+            "order": []
         });
     </script>
 
@@ -403,6 +402,7 @@
             SweetAlert2Demo.init();
         });
     </script>
+
 </body>
 
 </html>

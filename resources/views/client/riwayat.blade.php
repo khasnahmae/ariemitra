@@ -10,10 +10,12 @@
                     <table class="table table-striped align-middle">
                         <thead>
                             <tr>
-                                <th>NO INVOICE</th>
+                                <th>NO PEMESANAN</th>
                                 <th>PAKET WISATA</th>
                                 <th>TANGGAL KEBERANGKATAN</th>
-                                <th>TOTAL BIAYA</th>
+                                <th>ALAMAT PENJEMPUTAN</th>
+                                <th>JAM PENJEMPUTAN</th>
+                                <th>TOTAL TAGIHAN</th>
                                 <th>SISA TAGIHAN</th>
                                 <th>STATUS</th>
                                 <th class="text-end">AKSI</th>
@@ -25,6 +27,8 @@
                                     <td><strong class="text-primary">{{ $b->no_invoice }}</strong></td>
                                     <td>{{ $b->tujuan_wisata }}</td>
                                     <td>{{ \Carbon\Carbon::parse($b->tanggal_keberangkatan)->format('d M Y') }}</td>
+                                    <td>{{ $b->alamat_penjemputan }}</td>
+                                    <td>{{ $b->jam_penjemputan }}</td>
                                     <td class="fw-bold text-dark">Rp {{ number_format($b->biaya_sewa, 0, ',', '.') }}</td>
                                     <td class="fw-bold text-danger">Rp {{ number_format($b->sisa_pembayaran, 0, ',', '.') }}
                                     </td>
@@ -37,33 +41,33 @@
                                             <span class="badge bg-success">Booked (DP Diterima)</span>
                                         @elseif($b->status == 'lunas')
                                             <span class="badge bg-primary">Lunas</span>
+                                        @elseif($b->status == 'rejected')
+                                            <span class="badge bg-danger">Ditolak / Kedaluwarsa</span>
+                                        @elseif($b->status == 'cancelled')
+                                            <span class="badge bg-secondary">Dibatalkan</span>
                                         @else
                                             <span class="badge bg-danger">Batal</span>
                                         @endif
+                                        @php
+                                            $tglBerangkat = \Carbon\Carbon::parse($b->tanggal_keberangkatan);
+                                            $sisaHari = \Carbon\Carbon::today()->diffInDays($tglBerangkat, false);
+                                        @endphp
+
+                                        <!-- Warning Pelunasan H-7 s/d H-3 -->
+                                        @if ($b->status == 'booked' && $b->sisa_pembayaran > 0 && $sisaHari <= 7 && $sisaHari >= 3)
+                                            <div class="alert alert-warning py-2 mb-2 small mt-2">
+                                                <i class="fa fa-exclamation-triangle me-1"></i>
+                                                <strong>Pengingat Pelunasan:</strong> Tanggal keberangkatan tinggal
+                                                {{ $sisaHari }} hari lagi. Harap lakukan pelunasan maksimal H-3
+                                                sebelum pesanan otomatis dibatalkan sistem.
+                                            </div>
+                                        @endif
+
                                     </td>
                                     <td class="text-end">
                                         <div class="d-flex justify-content-end gap-1">
-                                            @php
-                                                $tglBerangkat = \Carbon\Carbon::parse($b->tanggal_keberangkatan);
-                                                $sisaHari = \Carbon\Carbon::today()->diffInDays($tglBerangkat, false);
-                                            @endphp
 
-                                            <!-- Warning Pelunasan H-7 s/d H-3 -->
-                                            @if ($b->status == 'booked' && $sisaHari <= 7 && $sisaHari >= 0)
-                                                <div class="alert alert-warning py-2 mb-2 small">
-                                                    <i class="fa fa-exclamation-triangle me-1"></i>
-                                                    <strong>Pengingat Pelunasan:</strong> Tanggal keberangkatan tinggal
-                                                    {{ $sisaHari }} hari lagi. Harap lakukan pelunasan maksimal H-3.
-                                                </div>
-                                            @endif
-
-                                            <!-- 1. Invoice Perintah Bayar -->
-                                            <a href="{{ route('admin.booking.cetak-invoice', $b->uuid) }}" target="_blank"
-                                                class="btn btn-sm btn-outline-info" title="Lihat Dokumen Perintah Bayar">
-                                                <i class="fa fa-file-invoice-dollar me-1"></i> Invoice
-                                            </a>
-
-                                            <!-- 2. Bukti Sewa Kuitansi (Jika Sudah DP/Lunas) -->
+                                            <!-- Bukti Sewa Kuitansi (Jika Sudah DP/Lunas) -->
                                             @if (in_array($b->status, ['booked', 'lunas']))
                                                 <a href="{{ route('admin.booking.cetak-bukti-sewa', $b->uuid) }}"
                                                     target="_blank" class="btn btn-sm btn-outline-secondary"
@@ -73,11 +77,11 @@
                                             @endif
 
                                             <!-- Tombol Batal (Hanya Tampil Jika Belum Ada DP Terverifikasi / Status 'pending' atau 'pending_verification') -->
-                                            @if (in_array($b->status, ['pending', 'pending_verification']) && $b->dp_1 == 0)
+                                            @if (in_array($b->status, ['pending']) && $b->dp_1 == 0)
                                                 <button type="button" class="btn btn-sm btn-outline-danger"
                                                     data-bs-toggle="modal" data-bs-target="#modalBatal{{ $b->id }}"
                                                     title="Batalkan Pemesanan">
-                                                    <i class="fa fa-times-circle me-1"></i> Batal
+                                                    <i class="fa fa-times-circle me-1"></i> Batalkan Pemesanan
                                                 </button>
 
                                                 <!-- Modal Konfirmasi Batal -->
@@ -163,7 +167,8 @@
                                                                 </div>
                                                                 <div class="mb-3">
                                                                     <label class="form-label fw-bold">Profesi / Jabatan
-                                                                        (Opsional)</label>
+                                                                        (Opsional)
+                                                                    </label>
                                                                     <input type="text" name="jabatan_profesi"
                                                                         class="form-control"
                                                                         placeholder="Contoh: Ketua Panitia Tour / Kepala Sekolah">
@@ -187,12 +192,12 @@
                                                 </div>
                                             @endif
 
-                                            <!-- 3. Tombol Upload Pembayaran / Pelunasan -->
+                                            <!-- Tombol Upload Pembayaran / Pelunasan -->
                                             @if (in_array($b->status, ['pending', 'booked']))
                                                 <button class="btn btn-sm btn-success" data-bs-toggle="modal"
                                                     data-bs-target="#uploadModal{{ $b->id }}">
                                                     <i class="fa fa-money-bill-wave me-1"></i>
-                                                    {{ $b->status == 'booked' ? 'Pelunasan / Bayar DP2' : 'Bayar / Upload DP' }}
+                                                    {{ $b->status == 'booked' ? 'Pelunasan' : 'Bayar Tunai / Transfer' }}
                                                 </button>
                                             @endif
                                             <!-- Tombol Reschedule (Tampil jika transaksi sudah Booked/Lunas dan belum ada pengajuan pending) -->
@@ -247,7 +252,6 @@
                                                     </form>
                                                 </div>
                                             </div>
-
                                         </div>
                                     </td>
                                 </tr>
@@ -270,7 +274,7 @@
                                                 </div>
                                                 <div class="modal-body text-start">
                                                     <div class="alert alert-secondary py-2 mb-3">
-                                                        <p class="mb-1"><strong>Total Biaya Sewa:</strong> Rp
+                                                        <p class="mb-1"><strong>Total Tagihan:</strong> Rp
                                                             {{ number_format($b->biaya_sewa, 0, ',', '.') }}</p>
                                                         <p class="mb-1 text-success"><strong>Sudah Dibayar:</strong> Rp
                                                             {{ number_format($b->dp_1 + $b->dp_2, 0, ',', '.') }}</p>
@@ -308,11 +312,21 @@
                                                         }
                                                     @endphp
 
+                                                    @php
+                                                        $minBayarHtml =
+                                                            $b->status == 'booked' || $sisaHari <= 7
+                                                                ? (int) $b->sisa_pembayaran
+                                                                : (int) min(2000000, $b->sisa_pembayaran);
+                                                    @endphp
+
                                                     <div class="mb-3">
                                                         <label class="form-label fw-bold">Nominal Pembayaran (Rp)</label>
-                                                        <input type="number" name="jumlah_bayar" min="100000"
-                                                            max="{{ $b->sisa_pembayaran }}" class="form-control" required
-                                                            value="{{ (int) ($b->status == 'booked' ? $sisaHarusBayar : $b->sisa_pembayaran) }}">
+                                                        <input type="number" name="jumlah_bayar"
+                                                            min="{{ $minBayarHtml }}"
+                                                            max="{{ (int) $b->sisa_pembayaran }}" class="form-control"
+                                                            required value="{{ (int) $b->sisa_pembayaran }}">
+                                                        <small class="text-muted">Minimal pembayaran saat ini: Rp
+                                                            {{ number_format($minBayarHtml, 0, ',', '.') }}</small>
                                                     </div>
 
                                                     <div class="mb-3" id="fieldBukti{{ $b->id }}">

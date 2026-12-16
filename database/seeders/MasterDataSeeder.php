@@ -51,34 +51,36 @@ class MasterDataSeeder extends Seeder
         // 2. Data Dummy Jenis Armada
         $armadaData = [
             [
-                'jenis_armada'     => 'Lucky Trans',
+                'jenis_armada'     => 'Big Bus',
+                'nama_po'          => 'PO Pangeran',
+                'kapasitas'        => 50,
+                'rute_tujuan'      => 'Luar Kota (Dekat)',
+                'is_include_solar' => 'ya',
+                'harga_sewa'       => 4000000,
+            ],
+            [
+                'jenis_armada'     => 'Medium Bus',
+                'nama_po'          => 'PO Pandawa',
                 'kapasitas'        => 35,
+                'rute_tujuan'      => 'Luar Kota (Jauh)',
                 'is_include_solar' => 'ya',
-                'harga_sewa'       => 3000000, // 3jt
+                'harga_sewa'       => 4000000,
             ],
             [
-                'jenis_armada'     => 'Naryama Trans',
-                'kapasitas'        => 39,
+                'jenis_armada'     => 'Medium Bus',
+                'nama_po'          => 'PO Lucky Trans',
+                'kapasitas'        => 35,
+                'rute_tujuan'      => 'Luar Kota (Dekat)',
                 'is_include_solar' => 'ya',
-                'harga_sewa'       => 3000000, // 3jt
+                'harga_sewa'       => 3000000,
             ],
             [
-                'jenis_armada'     => 'Naryama Trans',
+                'jenis_armada'     => 'Big Bus',
+                'nama_po'          => 'PO Naryama Trans',
                 'kapasitas'        => 50,
+                'rute_tujuan'      => 'Luar Kota (Jauh)',
                 'is_include_solar' => 'ya',
-                'harga_sewa'       => 4200000, // 4,2jt
-            ],
-            [
-                'jenis_armada'     => 'Pangeran',
-                'kapasitas'        => 37,
-                'is_include_solar' => 'ya',
-                'harga_sewa'       => 3000000, // 3jt
-            ],
-            [
-                'jenis_armada'     => 'Pangeran',
-                'kapasitas'        => 50,
-                'is_include_solar' => 'ya',
-                'harga_sewa'       => 4200000, // 4,2jt
+                'harga_sewa'       => 4500000,
             ],
         ];
 
@@ -86,7 +88,9 @@ class MasterDataSeeder extends Seeder
             DB::table('armada')->updateOrInsert(
                 [
                     'jenis_armada' => $item['jenis_armada'],
+                    'nama_po'      => $item['nama_po'],
                     'kapasitas'    => $item['kapasitas'],
+                    'rute_tujuan'  => $item['rute_tujuan'],
                 ],
                 [
                     'uuid'             => (string) Str::uuid(),
@@ -97,7 +101,6 @@ class MasterDataSeeder extends Seeder
                 ]
             );
         }
-
         // 3. Data Dummy Tarif Rute Tol
         $ruteTolData = [
             [

@@ -7,7 +7,7 @@
             <!-- Informasi Paket -->
             <div class="col-md-7 mb-4">
                 <div class="card card-round">
-                    <div class="card-header bg-primary text-white">
+                    <div class="card-header bg-secondary text-white">
                         <h4 class="card-title text-white mb-0">{{ $paket->PaketWisata->nama_paket ?? 'Paket Wisata' }}
                             ({{ $paket->nama_sub_paket }})</h4>
                     </div>
@@ -24,9 +24,6 @@
                         <h6 class="fw-bold mb-2">Minimal Peserta</h6>
                         <p class="text-muted">{{ $paket->jumlah_peserta }} Pax</p>
 
-                        <h6 class="fw-bold mb-2">Menginap</h6>
-                        <p class="text-muted">{{ ucfirst($paket->is_menginap) }}</p>
-
                         <hr>
                         <h6 class="fw-bold mb-2">Destinasi Wisata</h6>
                         <ul class="ps-3">
@@ -40,13 +37,41 @@
                             <h6 class="fw-bold mb-2">Fasilitas</h6>
                             <p class="text-muted">{!! nl2br(e($paket->fasilitas)) !!}</p>
                         @endif
+
+                        @if (!empty($paket->rundown) && count($paket->rundown) > 0)
+                            <div id="rundown" class="mb-5">
+                                <h4 class="font-weight-bold text-dark mb-3">Rundown Perjalanan (Susunan Acara)</h4>
+                                <div class="table-responsive rounded border">
+                                    <table class="table table-bordered table-hover mb-0">
+                                        <thead class="thead-light">
+                                            <tr>
+                                                <th class="text-center font-weight-bold text-dark" style="width: 30%;">JAM
+                                                </th>
+                                                <th class="text-center font-weight-bold text-dark" style="width: 70%;">
+                                                    KEGIATAN</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($paket->rundown as $item)
+                                                <tr>
+                                                    <td class="font-weight-bold text-dark align-middle">
+                                                        {{ $item['jam'] ?? '-' }}</td>
+                                                    <td class="text-secondary align-middle">{{ $item['kegiatan'] ?? '-' }}
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
 
             <!-- Form Pemesanan Langsung -->
             <div class="col-md-5">
-                <div class="card card-round border-primary">
+                <div class="card card-round border-secondary">
                     <div class="card-header">
                         <h4 class="card-title fw-bold">Form Permintaan Booking</h4>
                     </div>
@@ -72,6 +97,11 @@
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
+                            <div class="mb-3">
+                                <label class="form-label font-weight-bold">Jam Penjemputan</label>
+                                <input type="time" name="jam_penjemputan" class="form-control" required
+                                    placeholder="Waktu penjemputan rombongan">
+                            </div>
 
                             <div class="mb-3">
                                 <label class="form-label font-weight-bold">Alamat Penjemputan</label>
@@ -79,20 +109,23 @@
                                     placeholder="Alamat lengkap lokasi penjemputan rombongan"></textarea>
                             </div>
                             <div class="alert alert-secondary border-start border-4 border-warning small my-3">
-                                <h6 class="fw-bold text-dark mb-1"><i class="fa fa-file-contract me-1"></i> Syarat &
+                                <h6 class="fw-bold text-dark mb-3"><i class="fa fa-file-contract me-1"></i> Syarat &
                                     Ketentuan Pemesanan:</h6>
                                 <ul class="ps-3 mb-0 text-muted">
+                                    <li>DP minimal <strong>Rp 2.000.000</strong>
+                                        sebagai komitmen pemesanan</li>
                                     <li>DP yang sudah dibayarkan <strong>tidak dapat dikembalikan (Non-Refundable)</strong>
                                         jika terjadi pembatalan.</li>
-                                    <li>Pelunasan dilakukan minimal H-7 dan <strong>maksimal H-3 sebelum hari
-                                            keberangkatan</strong>.</li>
+                                    <li>Pelunasan dilakukan <strong>maksimal H-3 sebelum hari
+                                            keberangkatan</strong>. Apabila sampai H-3 belum melakukan pelunasan maka
+                                        pemesanan otomatis dibatalkan sistem.</li>
                                     <li>Perubahan jadwal (Reschedule) dapat diajukan selama ketersediaan PO Bus pada tanggal
                                         baru masih ada.</li>
                                     <li>Harga paket wisata bersifat <strong>NET (Fixed Price)</strong>.</li>
                                 </ul>
                             </div>
 
-                            <button type="submit" class="btn btn-success btn-round w-100 fw-bold mb-3">
+                            <button type="submit" class="btn btn-secondary btn-round w-100 fw-bold mb-3">
                                 <i class="fa fa-paper-plane me-1"></i> Ajukan Booking Sekarang
                             </button>
                             <a href="{{ route('client.paket.index') }}" class="btn btn-outline-secondary btn-round w-100">

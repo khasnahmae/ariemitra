@@ -15,10 +15,11 @@ class BookingController extends Controller
     public function store(Request $request, $proposalUuid)
     {
         $proposal = Proposal::where('uuid', $proposalUuid)->firstOrFail();
-
+        $minDate = Carbon::today()->addDays(7)->format('Y-m-d');
         $request->validate([
             'alamat_penjemputan' => 'required|string',
-            'tanggal_keberangkatan' => 'required|date|after_or_equal:today',
+            'jam_penjemputan' => 'nullable|date_format:H:i',
+            'tanggal_keberangkatan' => 'required|date|after_or_equal:' . $minDate,
             'telepon_pemesan' => 'required|string|max:20',
         ]);
 
@@ -48,6 +49,7 @@ class BookingController extends Controller
             'nama_pemesan' => Auth::user()->nama,
             'telepon_pemesan' => $request->telepon_pemesan,
             'alamat_penjemputan' => $request->alamat_penjemputan,
+            'jam_penjemputan' => $request->jam_penjemputan,
             'tanggal_keberangkatan' => $request->tanggal_keberangkatan,
             'tujuan_wisata' => $tujuanWisata,
             'biaya_sewa' => $totalSewa,
@@ -60,6 +62,8 @@ class BookingController extends Controller
 
     public function riwayat()
     {
+        Booking::autoRejectExpired(Auth::id());
+
         $bookings = Booking::where('user_id', Auth::id())
             ->latest()
             ->get();
@@ -69,10 +73,15 @@ class BookingController extends Controller
 
     public function uploadPembayaran(Request $request, $uuid)
     {
+        Booking::autoRejectExpired(Auth::id());
         $booking = Booking::where('uuid', $uuid)
             ->where('user_id', Auth::id())
             ->firstOrFail();
 
+        if (in_array($booking->status, ['rejected', 'cancelled'])) {
+            return redirect()->route('client.riwayat')
+                ->withErrors(['pembayaran' => 'Maaf, pemesanan otomatis ditolak (Rejected) karena melewati batas pelunasan / tanggal keberangkatan.  Hubungi petugas untuk info selengkapnya']);
+        }
         $today = Carbon::today();
         $tglBerangkat = Carbon::parse($booking->tanggal_keberangkatan);
         $selisihHari = $today->diffInDays($tglBerangkat, false);
@@ -126,9 +135,9 @@ class BookingController extends Controller
     public function ajukanReschedule(Request $request, $uuid)
     {
         $booking = Booking::where('uuid', $uuid)->where('user_id', Auth::id())->firstOrFail();
-
+        $minDate = Carbon::today()->addDays(7)->format('Y-m-d');
         $request->validate([
-            'tanggal_reschedule' => 'required|date|after_or_equal:today',
+            'tanggal_reschedule' => 'required|date|after_or_equal:' . $minDate,
         ]);
 
         // Cek Bentrok Tanggal Baru
@@ -138,7 +147,7 @@ class BookingController extends Controller
             ->exists();
 
         if ($isBooked) {
-            return back()->withErrors(['tanggal_reschedule' => 'Jadwal PO Bus pada tanggal tersebut sudah terisi rombongan lain.']);
+            return back()->withErrors(['tanggal_reschedule' => 'Jadwal PO Bus pada tanggal tersebut sudah penuh.']);
         }
 
         $booking->tanggal_reschedule = $request->tanggal_reschedule;

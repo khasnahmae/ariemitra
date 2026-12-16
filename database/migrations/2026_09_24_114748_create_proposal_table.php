@@ -18,7 +18,7 @@ return new class extends Migration
             $table->integer('jumlah_hari')->default(1);
             $table->integer('jumlah_malam')->default(0);
             $table->enum('is_menginap', ['ya', 'tidak'])->default('tidak');
-
+            $table->enum('waktu_berangkat', ['pagi', 'malam'])->default('pagi');
             $table->integer('jumlah_peserta');
             $table->text('fasilitas')->nullable();
 
@@ -28,6 +28,7 @@ return new class extends Migration
             $table->decimal('margin_per_pax', 12, 2)->default(0);
             $table->decimal('harga_akhir_per_pax', 12, 2)->default(0);
             $table->enum('status', ['draft', 'publish'])->default('publish');
+            $table->json('rundown')->nullable();
             $table->timestamps();
         });
     }

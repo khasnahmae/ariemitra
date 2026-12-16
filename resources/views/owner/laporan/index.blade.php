@@ -5,16 +5,26 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <div class="page-inner py-3">
-        <!-- Header Title & Filter -->
+        <!-- Header Title & Cetak Button -->
         <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 gap-3">
             <div>
-                <h3 class="fw-bold mb-1">Laporan Kinerja Bisnis & Keuangan</h3>
-                <p class="text-muted mb-0">Analisis statistik pemesanan, pendapatan real, dan outstanding piutang usaha.</p>
+                <h3 class="fw-bold mb-1">Laporan Kinerja Bisnis &amp; Keuangan</h3>
+                <p class="text-muted mb-0">
+                    Periode Keberangkatan:
+                    <span class="badge bg-light text-dark border">
+                        {{ \Carbon\Carbon::parse($startDate)->isoFormat('D MMM Y') }} &ndash;
+                        {{ \Carbon\Carbon::parse($endDate)->isoFormat('D MMM Y') }}
+                    </span>
+                    @if (!empty($status))
+                        <span class="badge bg-info text-white ms-1">Status: {{ strtoupper($status) }}</span>
+                    @endif
+                </p>
             </div>
             <div>
-                <button onclick="window.print()" class="btn btn-outline-primary btn-round me-2">
-                    <i class="fa fa-print me-1"></i> Cetak Laporan
-                </button>
+                <a href="{{ route('admin.laporan.cetak', request()->query()) }}" target="_blank"
+                    class="btn btn-primary btn-round shadow-sm">
+                    <i class="fa fa-print me-1"></i> Cetak Dokumen Laporan
+                </a>
             </div>
         </div>
 
@@ -37,8 +47,14 @@
                             <option value="lunas" {{ request('status') == 'lunas' ? 'selected' : '' }}>Lunas</option>
                             <option value="booked" {{ request('status') == 'booked' ? 'selected' : '' }}>Booked (DP)
                             </option>
-                            <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Batal
+                            <option value="pending_verification"
+                                {{ request('status') == 'pending_verification' ? 'selected' : '' }}>Menunggu Verifikasi
                             </option>
+                            <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
+                            <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Batal
+                                (Cancelled)</option>
+                            <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>Ditolak /
+                                Kedaluwarsa</option>
                         </select>
                     </div>
                     <div class="col-md-3 d-flex gap-2">
@@ -54,10 +70,10 @@
         <!-- Row KPI Ringkasan Keuangan Eksekutif -->
         <div class="row">
             <div class="col-md-3 mb-3">
-                <div class="card card-round border-0 shadow-sm bg-primary text-white p-3">
+                <div class="card card-round border-0 shadow-sm bg-primary text-white p-3 h-100">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <small class="text-white-50 font-weight-bold">TOTAL OMSET KOTOR</small>
+                            <small class="text-white-50 fw-bold">PENDAPATAN MASUK (REAL)</small>
                             <h4 class="fw-bold mb-0 text-white mt-1">Rp {{ number_format($totalOmset, 0, ',', '.') }}</h4>
                         </div>
                         <i class="fa fa-chart-line fa-2x opacity-50"></i>
@@ -65,21 +81,22 @@
                 </div>
             </div>
             <div class="col-md-3 mb-3">
-                <div class="card card-round border-0 shadow-sm bg-success text-white p-3">
+                <div class="card card-round border-0 shadow-sm bg-success text-white p-3 h-100">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <small class="text-white-50 font-weight-bold">PENDAPATAN MASUK (REAL)</small>
-                            <h4 class="fw-bold mb-0 text-white mt-1">Rp {{ number_format($totalMasuk, 0, ',', '.') }}</h4>
+                            <small class="text-white-50 fw-bold">TOTAL LABA BERSIH</small>
+                            <h4 class="fw-bold mb-0 text-white mt-1">Rp {{ number_format($totalLabaBersih, 0, ',', '.') }}
+                            </h4>
                         </div>
                         <i class="fa fa-wallet fa-2x opacity-50"></i>
                     </div>
                 </div>
             </div>
             <div class="col-md-3 mb-3">
-                <div class="card card-round border-0 shadow-sm bg-warning text-dark p-3">
+                <div class="card card-round border-0 shadow-sm bg-warning text-dark p-3 h-100">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <small class="text-dark-50 font-weight-bold">PIUTANG (BELUM LUNAS)</small>
+                            <small class="text-dark-50 fw-bold">PIUTANG (BELUM LUNAS)</small>
                             <h4 class="fw-bold mb-0 text-dark mt-1">Rp {{ number_format($totalPiutang, 0, ',', '.') }}</h4>
                         </div>
                         <i class="fa fa-hand-holding-usd fa-2x opacity-50"></i>
@@ -87,10 +104,10 @@
                 </div>
             </div>
             <div class="col-md-3 mb-3">
-                <div class="card card-round border-0 shadow-sm bg-info text-white p-3">
+                <div class="card card-round border-0 shadow-sm bg-info text-white p-3 h-100">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <small class="text-white-50 font-weight-bold">RASIO PELUNASAN</small>
+                            <small class="text-white-50 fw-bold">RASIO PELUNASAN</small>
                             <h4 class="fw-bold mb-0 text-white mt-1">{{ $rasioPelunasan }}%</h4>
                         </div>
                         <i class="fa fa-percentage fa-2x opacity-50"></i>
@@ -104,7 +121,10 @@
             <div class="col-md-8 mb-4">
                 <div class="card card-round border-0 shadow-sm h-100">
                     <div class="card-header bg-transparent border-0 pt-3">
-                        <h5 class="fw-bold card-title">Tren Pendapatan Bulanan ({{ date('Y') }})</h5>
+                        <h5 class="fw-bold card-title mb-0">
+                            Tren Pendapatan Masuk ({{ \Carbon\Carbon::parse($startDate)->isoFormat('MMM Y') }} &ndash;
+                            {{ \Carbon\Carbon::parse($endDate)->isoFormat('MMM Y') }})
+                        </h5>
                     </div>
                     <div class="card-body">
                         <canvas id="omsetChart" style="max-height: 280px;"></canvas>
@@ -114,7 +134,7 @@
             <div class="col-md-4 mb-4">
                 <div class="card card-round border-0 shadow-sm h-100">
                     <div class="card-header bg-transparent border-0 pt-3">
-                        <h5 class="fw-bold card-title">Volume & Status Pemesanan</h5>
+                        <h5 class="fw-bold card-title mb-0">Volume &amp; Status Pemesanan</h5>
                     </div>
                     <div class="card-body d-flex flex-column justify-content-center">
                         <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
@@ -126,7 +146,15 @@
                             <span class="fw-bold">{{ $totalBooked }} Transaksi</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
-                            <span class="text-muted"><i class="fa fa-circle text-danger me-2"></i> Batal (Cancelled)</span>
+                            <span class="text-muted"><i class="fa fa-circle text-info me-2"></i> Pending Verif</span>
+                            <span class="fw-bold">{{ $totalPendVer }} Transaksi</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                            <span class="text-muted"><i class="fa fa-circle text-warning me-2"></i> Pending</span>
+                            <span class="fw-bold">{{ $totalPending }} Transaksi</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                            <span class="text-muted"><i class="fa fa-circle text-danger me-2"></i> Batal / Expired</span>
                             <span class="fw-bold">{{ $totalBatal }} Transaksi</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-center pt-3 fw-bold fs-6">
@@ -137,7 +165,8 @@
                 </div>
             </div>
         </div>
-        <!-- Widget Top Performing Tour Packages (Paket Terlaris & Omset Terbesar) -->
+
+        <!-- Widget Top Performing Tour Packages -->
         <div class="card card-round border-0 shadow-sm mb-4">
             <div class="card-header bg-transparent border-0 pt-3 d-flex align-items-center justify-content-between">
                 <div>
@@ -153,8 +182,8 @@
                     <table class="table table-hover align-middle">
                         <thead>
                             <tr class="table-light">
-                                <th width="5%">PERINGKAT</th>
-                                <th width="35%">NAMA PAKET WISATA</th>
+                                <th width="8%" class="text-center">PERINGKAT</th>
+                                <th width="32%">NAMA PAKET WISATA</th>
                                 <th width="20%">TOTAL PEMESANAN</th>
                                 <th width="20%">TOTAL OMSET KOTOR</th>
                                 <th width="20%">PENDAPATAN REAL MASUK</th>
@@ -165,24 +194,26 @@
                                 <tr>
                                     <td class="text-center">
                                         @if ($index == 0)
-                                            <span class="badge bg-warning text-dark fs-6 rounded-circle p-2"
-                                                title="Peringkat 1">🥇</span>
+                                            <span class="badge bg-warning text-dark px-2 py-1" title="Peringkat 1">
+                                                <i class="fa fa-trophy me-1"></i> #1
+                                            </span>
                                         @elseif($index == 1)
-                                            <span class="badge bg-secondary text-white fs-6 rounded-circle p-2"
-                                                title="Peringkat 2">🥈</span>
+                                            <span class="badge bg-secondary text-white px-2 py-1" title="Peringkat 2">
+                                                <i class="fa fa-medal me-1"></i> #2
+                                            </span>
                                         @elseif($index == 2)
-                                            <span class="badge bg-danger text-white fs-6 rounded-circle p-2"
-                                                title="Peringkat 3">🥉</span>
+                                            <span class="badge bg-danger text-white px-2 py-1" title="Peringkat 3">
+                                                <i class="fa fa-award me-1"></i> #3
+                                            </span>
                                         @else
                                             <span class="fw-bold text-muted">#{{ $index + 1 }}</span>
                                         @endif
                                     </td>
                                     <td>
-                                        <strong class="text-dark fs-6">{{ $top->tujuan_wisata }}</strong>
+                                        <strong class="text-dark">{{ $top->tujuan_wisata }}</strong>
                                     </td>
                                     <td>
-                                        <span class="badge bg-info px-3 py-2 fs-6">{{ $top->total_pemesanan }}
-                                            Rombongan</span>
+                                        <span class="badge bg-info px-3 py-2">{{ $top->total_pemesanan }} Rombongan</span>
                                     </td>
                                     <td class="fw-bold text-primary">
                                         Rp {{ number_format($top->total_omset, 0, ',', '.') }}
@@ -202,10 +233,11 @@
                 </div>
             </div>
         </div>
+
         <!-- Detail Tabel Transaksi Laporan -->
         <div class="card card-round border-0 shadow-sm">
             <div class="card-header bg-transparent border-0 pt-3">
-                <h5 class="fw-bold card-title">Breakdown Rincian Pemesanan Paket</h5>
+                <h5 class="fw-bold card-title mb-0">Breakdown Rincian Pemesanan Paket</h5>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
@@ -242,8 +274,12 @@
                                             <span class="badge bg-primary">Lunas</span>
                                         @elseif($b->status == 'booked')
                                             <span class="badge bg-success">Booked (DP)</span>
+                                        @elseif($b->status == 'pending_verification')
+                                            <span class="badge bg-info">Pending Verif</span>
+                                        @elseif($b->status == 'rejected')
+                                            <span class="badge bg-danger">Expired / Ditolak</span>
                                         @elseif($b->status == 'cancelled')
-                                            <span class="badge bg-danger">Batal</span>
+                                            <span class="badge bg-secondary">Batal</span>
                                         @else
                                             <span class="badge bg-warning text-dark">Pending</span>
                                         @endif
@@ -263,24 +299,21 @@
     </div>
 
     <script>
-        // Chart Tren Omset Bulanan
         const ctx = document.getElementById('omsetChart').getContext('2d');
         const omsetChart = new Chart(ctx, {
             type: 'line',
             data: {
-                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
+                labels: @json($grafikLabels),
                 datasets: [{
-                    label: 'Pendapatan (Rp)',
-                    data: [
-                        @for ($i = 1; $i <= 12; $i++)
-                            {{ $grafikOmset[$i] ?? 0 }},
-                        @endfor
-                    ],
+                    label: 'Pendapatan Masuk (Rp)',
+                    data: @json($grafikValues),
                     borderColor: '#1a2035',
-                    backgroundColor: 'rgba(26, 32, 53, 0.05)',
+                    backgroundColor: 'rgba(26, 32, 53, 0.08)',
                     fill: true,
                     tension: 0.3,
-                    borderWidth: 3
+                    borderWidth: 3,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#1a2035'
                 }]
             },
             options: {

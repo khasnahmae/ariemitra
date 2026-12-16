@@ -8,6 +8,7 @@ use App\Models\Destinasi;
 use App\Models\Armada;
 use App\Models\PaketWisata;
 use App\Models\Booking;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
@@ -27,6 +28,7 @@ class DashboardController extends Controller
 
             $totalSelesai = Booking::where('user_id', $user->id)
                 ->where('status', 'lunas')
+                ->whereDate('tanggal_keberangkatan', '<', Carbon::today())
                 ->count();
 
             $recentBookings = Booking::where('user_id', $user->id)
@@ -56,9 +58,8 @@ class DashboardController extends Controller
         $totalPaketWisata = PaketWisata::count();
 
         // Total Estimasi Omset dari transaksi approved / booked / lunas
-        $totalEstimasiOmset = Proposal::whereIn('status', ['approved', 'publish'])->get()->sum(function ($p) {
-            return $p->harga_akhir_per_pax * $p->jumlah_peserta;
-        });
+        $totalEstimasiOmset = Booking::whereIn('status', ['booked', 'lunas'])
+            ->sum('biaya_sewa');
 
         $recentProposals = Proposal::with('PaketWisata')
             ->latest()

@@ -35,7 +35,7 @@
                             Wisata</a></li>
                     <li class="nav-item"><a href="{{ route('frontend.profil') }}" class="nav-link">Profil</a></li>
                     <li class="nav-item"><a href="{{ route('frontend.kontak') }}" class="nav-link">Kontak</a></li>
-                    <a href="{{ route('login') }}" class="btn btn-primary">Login</a>
+                    <a href="{{ route('login') }}" class="btn btn-primary py-3 px-4">Login</a>
                 </ul>
             </div>
         </div>
@@ -145,7 +145,7 @@
     <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBVWaKrjvy3MaE7SQ74_uJiULgl1JY0H2s&sensor=false"></script>
     <script src="{{ asset('frontend/js/google-map.js') }}"></script>
     <script src="{{ asset('frontend/js/main.js') }}"></script>
-
+    @stack('scripts')
 </body>
 
 </html>
