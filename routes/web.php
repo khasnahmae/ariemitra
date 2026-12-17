@@ -42,7 +42,6 @@ Route::post('/logout', [LoginController::class, 'logout'])
 
 Route::middleware(['auth', 'role:client'])->prefix('client')->as('client.')->group(function () {
     Route::get('/dashboard', [ClientDashboardController::class, 'index'])->name('dashboard');
-    // Menu Pilih Paket Wisata Khusus Client Panel
     Route::get('/paket-wisata', [PaketWisataClientController::class, 'index'])->name('paket.index');
     Route::get('/paket-wisata/{uuid}', [PaketWisataClientController::class, 'show'])->name('paket.show');
     Route::post('/booking/{proposal:uuid}', [ClientBookingController::class, 'store'])->name('booking.store');
