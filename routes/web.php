@@ -20,7 +20,6 @@ use App\Http\Controllers\Client\DashboardController as ClientDashboardController
 use App\Http\Controllers\Client\PaketWisataClientController;
 use App\Http\Controllers\Owner\LaporanController;
 
-// ROUTE PUBLIC / FRONTEND
 Route::name('frontend.')->group(function () {
     Route::get('/', [HomeController::class, 'index'])->name('home');
     Route::get('/profil', [HomeController::class, 'profil'])->name('profil');
