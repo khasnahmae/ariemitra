@@ -40,7 +40,7 @@ class PaketWisataController extends Controller
 
         $paketList = $query->join('paket_wisata', 'proposal.paket_wisata_id', '=', 'paket_wisata.id')
             ->select('proposal.*')
-            ->orderByRaw('CAST(paket_wisata.nomor_paket AS UNSIGNED) ASC')
+            ->orderByRaw('CAST(paket_wisata.nomor_paket AS INTEGER) ASC')
             ->orderBy('proposal.nama_sub_paket', 'asc')
             ->paginate(9)
             ->withQueryString();
