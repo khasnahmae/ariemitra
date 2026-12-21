@@ -28,7 +28,7 @@ COPY . .
 RUN composer install --no-dev --optimize-autoloader --no-interaction
 
 # Build aset frontend (Vite) jika ada package.json
-RUN if [ -f package.json ]; then npm install && npm run build; fi
+# RUN if [ -f package.json ]; then npm install && npm run build; fi
 
 # Pastikan izin folder storage & bootstrap/cache benar
 RUN chmod -R 775 storage bootstrap/cache
