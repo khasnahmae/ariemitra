@@ -76,7 +76,7 @@ class GaleriController extends Controller
             }
         }
 
-        Galeri::update($validated);
+        $galeri->update($validated);
 
         return redirect()->route('admin.galeri.index')
             ->with('success', 'Informasi galeri berhasil diperbarui!');
