@@ -81,7 +81,7 @@
                 <div>
                     <div class="relative">
                         <input type="email" id="email" name="email" value="{{ old('email') }}" required
-                            autofocus placeholder="Alamat Email Staf"
+                            autofocus placeholder="Alamat Email"
                             class="w-full px-5 py-4 bg-input-gray border-none rounded-2xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2D5A4C] transition">
                     </div>
                     @error('email')
@@ -144,12 +144,12 @@
         <!-- KOLOM KANAN: LANSKAP FOTO & PIN LOKASI DESTINASI -->
         <div class="hidden lg:block lg:w-1/2 p-3">
             <div class="relative w-full h-full min-h-[600px] rounded-[2rem] overflow-hidden bg-cover bg-center shadow-inner"
-                style="background-image: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=1200&auto=format&fit=crop');">
+                style="background-image: url('{{ asset('images/login.jpg') }}');">
 
                 <!-- Dark Overlay Gradient Soft -->
                 <div class="absolute inset-0 bg-black/10"></div>
 
-                <!-- PIN 1: Top Left - Destinasi Favorit -->
+                {{-- <!-- PIN 1: Top Left - Destinasi Favorit -->
                 <div class="absolute top-[20%] left-[20%] flex flex-col items-center">
                     <div class="w-3.5 h-3.5 bg-white/80 rounded-full border-2 border-white/50 shadow-md mb-2"></div>
                     <div
@@ -159,13 +159,13 @@
                         </div>
                         <div>
                             <span class="block text-[10px] text-white/80 font-medium leading-none">Paket Unggulan</span>
-                            <span class="block text-xs font-bold mt-1">Candi Borobudur Tour</span>
+                            <span class="block text-xs font-bold mt-1"></span>
                         </div>
                     </div>
-                </div>
+                </div> --}}
 
                 <!-- PIN 2: Right - Layanan Bus Pariwisata -->
-                <div class="absolute top-[35%] right-[12%] flex flex-col items-center">
+                {{-- <div class="absolute top-[25%] right-[12%] flex flex-col items-center">
                     <div
                         class="bg-white/30 backdrop-blur-md border border-white/40 rounded-2xl p-4 shadow-lg text-white max-w-[200px]">
                         <span class="block text-sm font-bold mb-1"><i class="fa-solid fa-bus mr-1.5"></i> Armada
@@ -180,10 +180,10 @@
                 <div class="absolute bottom-[20%] left-[55%] -translate-x-1/2 flex flex-col items-center">
                     <div
                         class="bg-white/80 backdrop-blur-md px-4 py-2 rounded-full shadow-lg text-slate-900 font-bold text-xs mb-2">
-                        <i class="fa-solid fa-route text-[#2D5A4C] mr-1"></i> Arie Mitra Travel Route
+                        <i class="fa-solid fa-route text-[#2D5A4C] mr-1"></i> Arie Mitra Tour & Travel
                     </div>
                     <div class="w-3.5 h-3.5 bg-white rounded-full border-2 border-white/50 shadow-md"></div>
-                </div>
+                </div> --}}
 
             </div>
         </div>

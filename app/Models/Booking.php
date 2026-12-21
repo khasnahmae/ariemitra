@@ -58,7 +58,7 @@ class Booking extends Model
 
         $query->update([
             'status' => 'rejected',
-            'status_reschedule' => null,
+            'status_reschedule' => 'none',
             'tanggal_reschedule' => null,
         ]);
     }

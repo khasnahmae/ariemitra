@@ -63,11 +63,13 @@
                     </h3>
                     <p class="text-muted small mb-0">Ringkasan statistik sistem & aktivitas proposal terbaru</p>
                 </div>
-                <div class="ms-md-auto mt-3 mt-md-0">
-                    <a href="{{ route('admin.proposal.create') }}" class="btn btn-primary btn-round px-3 shadow-sm">
-                        <i class="fa fa-plus me-1"></i> Buat Katalog Baru
-                    </a>
-                </div>
+                @if (auth()->check() && auth()->user()->role === 'admin')
+                    <div class="ms-md-auto mt-3 mt-md-0">
+                        <a href="{{ route('admin.proposal.create') }}" class="btn btn-primary btn-round px-3 shadow-sm">
+                            <i class="fa fa-plus me-1"></i> Buat Katalog Baru
+                        </a>
+                    </div>
+                @endif
             </div>
 
             <!-- Card Stats Row -->
@@ -209,10 +211,12 @@
                             <h6 class="card-title fw-bold mb-0 text-dark">
                                 <i class="fas fa-clock-rotate-left text-primary me-2"></i>Katalog Terbaru
                             </h6>
-                            <a href="{{ route('admin.proposal.index') }}"
-                                class="btn btn-outline-primary btn-sm btn-round px-3">
-                                Lihat Semua <i class="fas fa-arrow-right ms-1"></i>
-                            </a>
+                            @if (auth()->check() && auth()->user()->role === 'admin')
+                                <a href="{{ route('admin.proposal.index') }}"
+                                    class="btn btn-outline-primary btn-sm btn-round px-3">
+                                    Lihat Semua <i class="fas fa-arrow-right ms-1"></i>
+                                </a>
+                            @endif
                         </div>
                         <div class="card-body p-0">
                             <div class="table-responsive">
