@@ -40,7 +40,7 @@ class PaketWisataClientController extends Controller
 
             $query->where(function ($q) use ($keyword, $durasiHari, $nominalHarga) {
                 // 1. Cari berdasarkan Nama Sub Paket & Nama Paket Wisata
-                $q->where('nama_sub_paket', 'like', "%{$keyword}%")
+                $q->whereRaw('LOWER(nama_sub_paket) LIKE ?', ['%' . strtolower($keyword) . '%'])
                     ->orWhereHas('PaketWisata', function ($p) use ($keyword) {
                         $p->where('nama_paket', 'like', "%{$keyword}%");
                     })
@@ -71,8 +71,8 @@ class PaketWisataClientController extends Controller
 
         // Hitung ambang batas populer (top 3 paket dengan minimal 1 pesanan)
         $topPopularIds = Proposal::where('status', 'publish')
+            ->has('bookings', '>', 0)
             ->withCount('bookings')
-            ->having('bookings_count', '>', 0)
             ->orderByDesc('bookings_count')
             ->limit(3)
             ->pluck('id')

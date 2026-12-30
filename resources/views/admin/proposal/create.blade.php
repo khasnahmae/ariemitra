@@ -406,7 +406,7 @@
                                         <span class="input-group-text">Rp</span>
                                         <input type="number" name="biaya_tip_driver"
                                             class="form-control calc-trigger fixed-nominal"
-                                            value="{{ old('biaya_tip_driver', 1000000) }}">
+                                            value="{{ old('biaya_tip_driver', 600000) }}">
                                     </div>
                                 </div>
                                 <div class="col-md-12 mb-3">
@@ -415,7 +415,7 @@
                                         <span class="input-group-text">Rp</span>
                                         <input type="number" name="biaya_tour_leader" id="biaya_tour_leader"
                                             class="form-control calc-trigger fixed-nominal"
-                                            value="{{ old('biaya_tour_leader', 400000) }}">
+                                            value="{{ old('biaya_tour_leader', 300000) }}">
                                     </div>
                                 </div>
                                 <div class="col-md-12 mb-3">
@@ -424,7 +424,7 @@
                                         <span class="input-group-text">Rp</span>
                                         <input type="number" name="biaya_parkir"
                                             class="form-control calc-trigger fixed-nominal"
-                                            value="{{ old('biaya_parkir', 500000) }}">
+                                            value="{{ old('biaya_parkir', 300000) }}">
                                     </div>
                                 </div>
                             </div>
