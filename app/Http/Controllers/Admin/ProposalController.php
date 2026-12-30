@@ -83,7 +83,7 @@ class ProposalController extends Controller
 
     public function create()
     {
-        $paketList     = PaketWisata::orderByRaw('CAST(nomor_paket AS UNSIGNED) ASC')->get();
+        $paketList = PaketWisata::orderByRaw('CAST(nomor_paket AS INTEGER) ASC')->get();
         $destinasiList = Destinasi::orderBy('nama_destinasi')->get();
         $ruteTolList   = RuteTol::orderBy('nama_rute')->get();
         $armadaList    = Armada::orderBy('jenis_armada')->orderBy('nama_po')->get();
