@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\Proposal;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PaketWisataClientController extends Controller
 {
@@ -70,12 +71,14 @@ class PaketWisataClientController extends Controller
             ->withQueryString();
 
         // Hitung ambang batas populer (top 3 paket dengan minimal 1 pesanan)
-        $topPopularIds = Proposal::where('status', 'publish')
-            ->has('bookings', '>', 0)
-            ->withCount('bookings')
-            ->orderByDesc('bookings_count')
+        $topPopularIds = DB::table('bookings')
+            ->join('proposal', 'bookings.proposal_id', '=', 'proposal.id')
+            ->where('proposal.status', 'publish')
+            ->select('bookings.proposal_id', DB::raw('COUNT(*) as total'))
+            ->groupBy('bookings.proposal_id')
+            ->orderByDesc('total')
             ->limit(3)
-            ->pluck('id')
+            ->pluck('bookings.proposal_id')
             ->toArray();
 
         return view('client.paket.index', compact('proposalList', 'topPopularIds'));
